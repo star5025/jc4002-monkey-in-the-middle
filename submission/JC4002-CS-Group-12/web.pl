@@ -7,7 +7,10 @@
        ?- stop_web.         % shuts it down
 
    Design:
-     - This file is only a shell; no rule lives here and game.pl is untouched.
+     - This file is only a shell; no game rule lives here. The one hook in
+       monkey.pl is step_hook/1: an optional, silent observer used to snapshot
+       the state after each character acts (you -> h1 -> h2), so the browser
+       can redraw one character at a time.
      - One request equals one play_turn/1, exactly the step the terminal loop takes.
      - Output is captured with with_output_to and returned as text, so the console stays quiet.
    =================================================================== */
@@ -41,6 +44,8 @@ serve_index(_Request) :-
     % otherwise a stale copy keeps running old scripts (seen with the demo buttons)
     format('Content-Type: text/html; charset=utf-8~nCache-Control: no-store~n~n~s', [Html]).
 
+% The candidate layout that used to live at /demo is now the formal index.html;
+% webui/demo.html is kept only as a design reference and is no longer served.
 web_dir(Dir) :-
     web_base(Base),
     atomic_list_concat([Base, '/webui'], Dir).
@@ -49,7 +54,13 @@ web_dir(Dir) :-
 ensure_init :- ( turn(_) -> true ; init ).
 
 % ------------------------------------------------------------------ state serialisation
-state_json(_{ turn: T, max_turn: M, target: W,
+state_json(State) :- state_json(active, State).
+
+% Mode passive: used for the mid-turn snapshots. It reads the status from what
+% has already been decided instead of calling finished/1, because finished/1
+% runs check_end/0 and that would freeze end_winner/1 before the remaining AI
+% players have acted (h2 could still outscore h1 in the same turn).
+state_json(Mode, _{ turn: T, max_turn: M, target: W,
               board: Board, scores: Scores, roles: Roles,
               holder: Holder, inv: Inv, ground: Ground,
               status: Status, ball_at: BallAt, pos: Pos }) :-
@@ -68,9 +79,40 @@ state_json(_{ turn: T, max_turn: M, target: W,
     Pos = pos{ you: YS, h1: AS, h2: BS },
     (   inventory(you, Inv0) -> inv_strings(Inv0, Inv) ; Inv = [] ),
     findall(S, (ground(C, I), term_string(C, CS), format(string(S), '~w@~w', [I, CS])), Ground),
-    (   finished(win)  -> Status = win
-    ;   finished(lose) -> Status = lose
-    ;   Status = playing ).
+    (   Mode == passive
+    ->  (   end_winner(you) -> Status = win
+        ;   end_winner(_)   -> Status = lose
+        ;   T > M           -> Status = lose
+        ;   Status = playing )
+    ;   (   finished(win)  -> Status = win
+        ;   finished(lose) -> Status = lose
+        ;   Status = playing ) ).
+
+% ---------------------------------------------------- per-character snapshots
+% monkey.pl calls step_hook(Label) after the player and after each AI player has
+% acted. While a command runs, this hook records the intermediate states so the
+% browser can redraw one character at a time (you -> h1 -> h2 -> final state).
+:- dynamic step_snaps/1, capturing/0.       % newest first; capture switch
+
+capture_step(_Label) :-
+    (   capturing
+    ->  state_json(passive, S),
+        retract(step_snaps(L)),
+        assertz(step_snaps([S|L]))
+    ;   true ).
+
+start_capture :-
+    retractall(step_snaps(_)),
+    assertz(step_snaps([])),
+    retractall(step_hook(_)),
+    assertz((step_hook(Label) :- capture_step(Label))),
+    assertz(capturing).
+
+stop_capture(Steps) :-
+    retractall(capturing),
+    retractall(step_hook(_)),
+    (   step_snaps(L) -> reverse(L, Steps) ; Steps = [] ),
+    retractall(step_snaps(_)).
 
 row_codes(R, Row) :-
     size(N),
@@ -160,11 +202,13 @@ api_cmd(Request) :-
     ;   Body = _{ cmd: "" } ),
     (   get_dict(cmd, Body, CmdText), CmdText \== ""
     ->  seed_from_turn,
-        run_command(CmdText, Log),
+        setup_call_cleanup(start_capture,
+                           run_command(CmdText, Log),
+                           stop_capture(Steps)),
         note_transcript(CmdText, Log)
-    ;   Log = 'no command received.' ),
+    ;   Log = 'no command received.', Steps = [] ),
     state_json(State),
-    reply_json_dict(_{ log: Log, state: State }).
+    reply_json_dict(_{ log: Log, state: State, steps: Steps }).
 
 % text -> term -> one turn
 run_command(Text0, Log) :-

@@ -1,6 +1,6 @@
 # JC4002 大作业 · 目录索引
 
-> 最后整理：2026-12-18（`monkey/` 已升级为 v2.0）。原始文件仍在 `~/Downloads/`，未删除。
+> 最后整理：2026-12-19（正式页已迁移为验收版 UI，提交包已重新打包；`monkey/` 为 v2.0 规则层）。原始文件仍在 `~/Downloads/`，未删除。
 
 ## 一、作业材料（根目录）
 
@@ -27,7 +27,8 @@ monkey/
 │   ├── chaser-domain.pddl    猴/无球支援的域：move（边由 problem 决定 8 向或 4 向）
 │   ├── problem.pddl          开局默认版（每次调规划器前由 Prolog 重写）
 │   └── problem.pddl.soln     规划器输出（生成物，可删）
-├── webui/index.html          浏览器界面（棋盘 + 命令行 + 帮助面板）
+├── webui/index.html          浏览器界面（双主题、header 控制、指令/交互模式、可拖动分栏、10 步导览）
+├── webui/demo.html           验收 demo 留档（已并入 index.html，不再通过 HTTP 提供）
 ├── demo/                     对局回放（frames.js 已按 v2.0 规则重录）
 └── JC4002-汇报准备-2026-12-09.md   10 分钟汇报稿
 ```
@@ -41,7 +42,7 @@ monkey/
 
 **规划器路径**按以下顺序查找：环境变量 `PYPERPLAN_EXE` → `~/.jc4002-venv/bin/pyperplan` → 作者机器的 Windows 路径 → PATH 上的 `pyperplan`。找不到时会打印 `[planner unavailable ...]` 警告并走贪心兜底（不再静默）。
 
-**演示种子**：赢 `?demo=win&seed=8`，全流程输局 `?demo=full&seed=9`。
+**演示种子**：赢 `?demo=win&seed=8`，全流程输局 `?demo=full&seed=9`（URL 方式会写 `transcript.txt`；页面 header 的 Demo 菜单按钮不会）。
 
 ## 三、`archive/`
 
@@ -50,7 +51,7 @@ monkey/
 ## 四、交付物（2026-12-18 完成）
 
 - **`report.pdf`**：7 页，正文 **2,932 词**（文末附字数统计；无摘要、两端对齐、编号章节、2 图 3 表、ACM 参考文献）。根目录、`monkey/`、`report_build/` 各有一份；LaTeX 源码在 `report_build/report.tex`（`count_words.py` 复算字数，`webui.png` 为图 1）。
-- **`JC4002-CS-Group-12.zip`**（根目录，323 KB）：解压后为 `JC4002-CS-Group-12/`，内含 `monkey.pl`、`pyperplan_runner.pl`、`holder-domain.pddl`、`chaser-domain.pddl`、`problem.pddl`（开局默认版）、`transcript.txt`、`report.pdf`、`web.pl`、`webui/index.html`。打包暂存目录为 `submission/JC4002-CS-Group-12/`。
+- **`JC4002-CS-Group-12.zip`**（根目录，334 KB）：解压后为 `JC4002-CS-Group-12/`，内含 `monkey.pl`、`pyperplan_runner.pl`、`holder-domain.pddl`、`chaser-domain.pddl`、`problem.pddl`（开局默认版）、`transcript.txt`、`report.pdf`、`web.pl`、`webui/index.html`。打包暂存目录为 `submission/JC4002-CS-Group-12/`。2026-12-19 已同步正式版 UI、`step_hook/1` 与 `steps` 分步状态并重新打包。
 - 压缩包内 `monkey.pl` = 项目 `game.pl`（仅改了文件头注释），`web.pl` 的 consult 已改为 `monkey.pl`；已解压到干净目录实测 `?- [monkey]. ?- start.`、`consult('web.pl')`、`init, selftest(4)` 均正常，规划器自动找到 `~/.jc4002-venv/bin/pyperplan`。
 
 ## 五、TODO（来自课堂汇报 PPT 的 Future work）
@@ -66,3 +67,10 @@ monkey/
 
 - [ ] Optimize operation input: Control the character's movement and the use of items using the arrow keys and other methods, rather than by typing commands.（优化操作输入：用方向键等方式控制角色移动和道具使用，而不是靠输入命令）
 - [ ] Provide more options for AI difficulty levels.（提供更多 AI 难度选项）
+
+## 六、Git 仓库与回退（2026-12-19）
+
+- 独立仓库：`https://github.com/star5025/jc4002-monkey-in-the-middle`（公开）。
+- 迁移前基线：标签 `pre-ui-merge`（commit `1b7dc50`）；正式 UI 迁移在分支 `feat/ui-formal` 上按改动拆分提交（`2eb516a` 正式页、`e316c2c` 移除 `/demo`、`a2b5374` 同步提交包），随后合并回 `main`。
+- 回退单个改动用 `git revert <commit>`；整体回到迁移前用 `git checkout pre-ui-merge`。
+- 细节见 `UI优化Demo说明-2026-12-18.md` 第 7 节。

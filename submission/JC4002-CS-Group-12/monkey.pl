@@ -47,7 +47,8 @@ pddl_path(Name, Path) :-
            ground/2, inventory/2, plan/2, plan_goal/2, team_target/1,
            win_score/1, max_turn/1,
            pending/2, feint/1, end_winner/1, % item slot for AI, feint flag, memoised result
-           warned_planner/0.             % print the planner-unavailable warning only once
+           warned_planner/0,             % print the planner-unavailable warning only once
+           step_hook/1.                  % optional observer (web layer); no clauses by default
 
 size(7).
 max_turn(100).
@@ -795,13 +796,21 @@ play_turn(Cmd) :-
     (   ground(Cmd)
     ->  (   cmd(Cmd)
         ->  maybe_spawn, team_goal_setup,
+            call_step(you),                      % the player's own action is complete
             (   finished(_)                       % that action ended the game
             ->  report_result
-            ;   players(Ps), forall(member(P, Ps), (P \== you -> ai_turn(P) ; true)),
+            ;   players(Ps),
+                forall(member(P, Ps),
+                       (P \== you -> (ai_turn(P), call_step(P)) ; true)),
                 turn_tick,
                 ( finished(_) -> report_result ; true ) )
         ;   format('That command did nothing; the turn was not advanced.~n') )
     ;   format('Unbound variables in the command (e.g. move(R,C)): ~w~n', [Cmd]) ).
+
+% Observer hook: the web layer asserts step_hook/1 to snapshot the state after
+% each character acts (you -> h1 -> h2). It prints nothing and has no clauses
+% in terminal mode, so every log line and the transcript stay exactly as before.
+call_step(Label) :- catch(( step_hook(Label) -> true ; true ), _, true).
 
 loop :-
     (   finished(win)  -> show, win_score(Lim), format('~n*** You win: first to ~w points.~n', [Lim])
