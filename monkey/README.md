@@ -44,7 +44,7 @@ Items (bag holds 2, an unused item expires after 6 turns):
 
 Commands are read line by line; both `move(2,3)` and `move(2,3).` work.
 
-**Browser** (board + command line + a permanent help panel)
+**Browser** (header + auto-fitting board + command/interactive controls + output/help panels)
 
 ```prolog
 ?- [web].
@@ -56,8 +56,18 @@ The browser layer is only a shell: one request equals one `play_turn/1`, and no
 rule lives there. The service listens on 0.0.0.0 but rejects anything that is not
 127.x with a 403.
 
-The card beside **Output** has two buttons. Both type a whole game into the
-command box one command at a time and can be stopped halfway; neither writes
+The page has a dark/light theme (follows the system on first load, remembered
+after a manual toggle), a full-width header with a game-speed button (1x / 2x /
+4x), an English / 中文 switch, a 10-step guide and the **Demo** menu. Command
+mode accepts typed commands with method-template completion; Interactive mode
+uses an on-screen pad or WASD / arrow keys (the pad can be hidden). Output and
+How to play share the right column with a draggable splitter (double-click to
+reset). Item pickups and scores raise small toasts, a win/lose modal ends the
+game, and `/api/cmd` returns per-character snapshots so the board redraws one
+character at a time (you -> h1 -> h2). The backend log stays in English.
+
+The **Demo** menu has two entries. Both type a whole game into the command box
+one command at a time and can be stopped halfway; neither writes
 `transcript.txt` (only the URL form does).
 
 | Button | What it plays |
@@ -75,6 +85,8 @@ in about ten turns, which is too short to demonstrate anything.
 URL forms: `?demo=win&seed=8`, `?demo=full&seed=9`, `?demo=lose&seed=2&hold=300`.
 `demo=full` is what the loss button runs; `demo=lose` is the older do-nothing
 script (loiter in a corner, never touch the ball) and no longer has a button.
+Preview overrides that are not persisted: `?theme=light|dark`, `?lang=zh|en`,
+`?speed=1|2|4`, `?split=0.18..0.82`.
 
 **Reproducibility.** `seed=N` fixes the shuffle, and every command re-seeds from
 `(seed, turn)` because SWI keeps one random state per thread and the HTTP server
