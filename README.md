@@ -71,6 +71,6 @@ monkey/
 ## 六、Git 仓库与回退（2026-12-19）
 
 - 独立仓库：`https://github.com/star5025/jc4002-monkey-in-the-middle`（公开）。
-- 迁移前基线：标签 `pre-ui-merge`（commit `1b7dc50`）；正式 UI 迁移在分支 `feat/ui-formal` 上按改动拆分提交（`2eb516a` 正式页、`e316c2c` 移除 `/demo`、`a2b5374` 同步提交包），随后合并回 `main`。
-- 回退单个改动用 `git revert <commit>`；整体回到迁移前用 `git checkout pre-ui-merge`。
+- 迁移前基线：标签 `pre-ui-merge`；正式 UI 迁移在分支 `feat/ui-formal` 上按改动拆分提交（正式页迁移、移除 `/demo` 路由、同步提交包与 ZIP、文档更新），随后合并回 `main` 并打标签 `ui-formal-2026-12-19`。
+- 回退单个改动用 `git revert <commit>`；整体回到迁移前用 `git checkout pre-ui-merge`（或 `git revert -m 1 ui-formal-2026-12-19`）。
 - 细节见 `UI优化Demo说明-2026-12-18.md` 第 7 节。
