@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monkey in the Middle — UI Demo</title>
+<style>
+  /* ---------------------------------------------------------------- themes */
+  :root{
+    color-scheme:dark;
+    --bg:#1E1E1E; --panel:#252526; --panel2:#2D2D30; --line:#3A3A3C;
+    --text:#E8E8E8; --dim:#9A9A9E; --muted:#6a6a6e;
+    --gold:#E0A030; --blue:#4C9BE8; --green:#4CAF7D; --red:#E06C6C; --violet:#9B7FD4; --teal:#48B3A8;
+    --accent:#2F6FA8; --accent-hover:#3A7FBD; --accent-fg:#ffffff;
+    --cell-you-bg:#16324a; --cell-you-fg:#8ec5ff; --cell-you-ring:#cfe6ff;
+    --cell-you-mk-fg:#ffcf78;
+    --cell-mk-bg:#3a2e14; --cell-mk-fg:var(--gold); --cell-mk-ring:#6B5320;
+    --cell-hu-bg:#173a2c; --cell-hu-fg:var(--green); --cell-hu-ring:#265c46;
+    --cell-ball-bg:#2a2a1c; --cell-ball-fg:#d9d58a;
+    --cell-item-bg:#2b2340;
+    --item-gold:#e8c34a; --item-boots:var(--teal); --item-feint:var(--violet);
+    --item-fg:#EDE8F5;
+    --coord:#6a6a6e;
+    --role-human:#5B8FDD; --role-monkey:#D08A1E;
+    --me:#8ec5ff; --me-bg:#16293b;
+    --stat-mk-bg:#2b2415; --stat-mk-bar:#C98A20;
+    --chip-mk-bg:#4a3a16; --chip-mk-fg:#FFD08A; --chip-mk-ring:#7a5f22;
+    --chip-hu-bg:#142b21; --chip-hu-fg:#7FD3A2; --chip-hu-ring:#265c46;
+    --badge-win-bg:#1f4a2f; --badge-win-fg:#8fe0a8;
+    --badge-lose-bg:#4a2020; --badge-lose-fg:#e8a0a0;
+    --badge-play-bg:#2a3a4a; --badge-play-fg:#9dc4e0;
+    --btn-win-bg:#1f4a2f; --btn-win-fg:#8fe0a8; --btn-win-hover:#255a38;
+    --btn-lose-bg:#4a2020; --btn-lose-fg:#e8a0a0; --btn-lose-hover:#5a2727;
+    --btn-full-bg:#2f6fa8; --btn-full-fg:#eaf3ff; --btn-full-hover:#3a7fbd;
+    --input-bg:#1B1B1C; --input-focus:#2a6ea8; --input-ring:#1d3a54;
+    --code-bg:#1B1B1C; --code-fg:#d7c98a;
+    --scroll:#3A3A3C; --scroll-hover:#4a4a4d;
+    --tour-dim:rgba(0,0,0,.62); --spot-ring:#E0A030;
+    --pad-bg:#2D2D30; --pad-bg-hover:#3a3a3e; --pad-fg:#E8E8E8;
+    --card-shadow:none;
+    --anim:1;
+  }
+  html[data-theme="light"]{
+    color-scheme:light;
+    --bg:#F3F4F7; --panel:#FFFFFF; --panel2:#EEF0F4; --line:#D8DDE5;
+    --text:#1B2330; --dim:#5B6676; --muted:#8A93A3;
+    --gold:#B0741A; --blue:#2F6FB0; --green:#2E8B62; --red:#C24B4B; --violet:#6E56B0; --teal:#2C8C84;
+    --accent:#2F6FB0; --accent-hover:#3A7FC4; --accent-fg:#ffffff;
+    --cell-you-bg:#E3F0FF; --cell-you-fg:#1D5FA8; --cell-you-ring:#2F6FB0;
+    --cell-you-mk-fg:#9A5B00;
+    --cell-mk-bg:#FFF1D8; --cell-mk-fg:#9A5B00; --cell-mk-ring:#D8B16A;
+    --cell-hu-bg:#E2F4EA; --cell-hu-fg:#1E7A4C; --cell-hu-ring:#9ACFB4;
+    --cell-ball-bg:#F5F2D8; --cell-ball-fg:#6B6412;
+    --cell-item-bg:#EFEAF9;
+    --item-gold:#C9A227; --item-boots:#2C8C84; --item-feint:#7C63C4;
+    --item-fg:#3A2F5C;
+    --coord:#98A1B0;
+    --role-human:#2F6FB0; --role-monkey:#B0741A;
+    --me:#1D5FA8; --me-bg:#E3F0FF;
+    --stat-mk-bg:#FFF6E3; --stat-mk-bar:#C98A20;
+    --chip-mk-bg:#FFF0D6; --chip-mk-fg:#8A5200; --chip-mk-ring:#D8B16A;
+    --chip-hu-bg:#E2F4EA; --chip-hu-fg:#1E7A4C; --chip-hu-ring:#9ACFB4;
+    --badge-win-bg:#E2F4EA; --badge-win-fg:#1E7A4C;
+    --badge-lose-bg:#FBE9E9; --badge-lose-fg:#B03B3B;
+    --badge-play-bg:#E6EEF7; --badge-play-fg:#2F5E8C;
+    --btn-win-bg:#1F6B43; --btn-win-fg:#EAFBF0; --btn-win-hover:#237A4D;
+    --btn-lose-bg:#A84040; --btn-lose-fg:#FFEDED; --btn-lose-hover:#B84A4A;
+    --btn-full-bg:#2F6FB0; --btn-full-fg:#EAF3FF; --btn-full-hover:#3A7FC4;
+    --input-bg:#FFFFFF; --input-focus:#2F6FB0; --input-ring:#D6E6F7;
+    --code-bg:#F1F3F7; --code-fg:#7A5B00;
+    --scroll:#C5CBD5; --scroll-hover:#AEB6C4;
+    --tour-dim:rgba(15,23,42,.45); --spot-ring:#2F6FB0;
+    --pad-bg:#EEF0F4; --pad-bg-hover:#DDE4EE; --pad-fg:#1B2330;
+    --card-shadow:0 1px 3px rgba(15,23,42,.08);
+  }
+  /* game speed: 1x / 2x / 4x (Balatro-style) scales the toast animation;
+     the win/lose modal animation is intentionally left at full speed */
+  html[data-speed="2"]{--anim:.5}
+  html[data-speed="4"]{--anim:.25}
+
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px}
+  body{transition:background-color .18s ease,color .18s ease;overflow:hidden}
+  body.resizing{user-select:none;cursor:row-resize}
+  /* smooth theme switch: a short-lived class on <html> lets every surface
+     cross-fade its colours without adding permanent transitions everywhere */
+  html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after{
+    transition:background-color .34s ease, color .34s ease, border-color .34s ease,
+      box-shadow .34s ease, fill .34s ease, stroke .34s ease, outline-color .34s ease}
+  /* language switch: fade the page out, swap the text, fade it back in */
+  body > .app, body > #tourOverlay{transition:opacity .16s ease}
+  body.lang-out > .app, body.lang-out > #tourOverlay{opacity:0}
+  @keyframes themeIconIn{from{opacity:0;transform:rotate(-90deg) scale(.6)}to{opacity:1;transform:none}}
+  #themeBtn.spin svg{animation:themeIconIn .34s cubic-bezier(.2,.9,.3,1.2) both}
+  @media (prefers-reduced-motion:reduce){
+    html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after{transition:none}
+    body > .app, body > #tourOverlay{transition:none}
+  }
+  .app{display:flex;flex-direction:column;height:100vh;min-height:0}
+  .wrap{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:12px 16px 16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--card-shadow)}
+  h1{font-size:18px;margin:0;font-weight:600;line-height:1.2}
+  .sub{color:var(--dim);font-size:12px}
+  .maincol{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+  .side{display:grid;grid-template-rows:minmax(0,var(--out-h,40%)) 12px minmax(0,1fr);min-width:0;min-height:0;align-self:stretch;height:100%}
+
+  /* ---------------------------------------------------------------- header */
+  .topbar{flex:none;margin:8px 16px 0;padding:6px 16px;display:flex;align-items:center;gap:8px 12px;
+    flex-wrap:wrap;min-height:48px;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;box-shadow:var(--card-shadow)}
+  .brand{display:flex;flex-direction:column;gap:1px;margin-right:auto;min-width:0}
+  .brand .titleline{display:flex;align-items:center;gap:8px}
+  .demo-tag{font-size:10px;font-weight:700;letter-spacing:.08em;padding:2px 7px;border-radius:999px;
+    background:var(--panel2);border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .icon-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+    background:transparent;border:1px solid var(--line);border-radius:9px;color:var(--dim);cursor:pointer}
+  .icon-btn:hover{background:var(--panel2);color:var(--text)}
+  .icon-btn svg{width:18px;height:18px;display:block}
+  .ghost-btn{background:transparent;border:1px solid var(--line);color:var(--dim);padding:8px 12px;
+    border-radius:9px;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .ghost-btn:hover{background:var(--panel2);color:var(--text)}
+  .ghost-btn svg{width:15px;height:15px;display:block;flex:none}
+  .caret{font-size:10px;opacity:.75;line-height:1}
+  .demo-ico{font-size:11px;line-height:1}
+  .demo-ico.running{color:var(--gold)}
+  #demoBtn.running{border-color:var(--gold);color:var(--text)}
+  .rolechip{padding:4px 11px;border-radius:999px;font-size:11.5px;font-weight:800;
+    letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+  .rolechip.mk{background:var(--chip-mk-bg);color:var(--chip-mk-fg);box-shadow:inset 0 0 0 1px var(--chip-mk-ring)}
+  .rolechip.hu{background:var(--chip-hu-bg);color:var(--chip-hu-fg);box-shadow:inset 0 0 0 1px var(--chip-hu-ring)}
+  .badge{border-radius:6px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+  .badge.win{background:var(--badge-win-bg);color:var(--badge-win-fg)}
+  .badge.lose{background:var(--badge-lose-bg);color:var(--badge-lose-fg)}
+  .badge.play{background:var(--badge-play-bg);color:var(--badge-play-fg)}
+
+  /* ------------------------------------------------------------ header menus */
+  .menu-wrap{position:relative;display:inline-flex}
+  .menu{position:absolute;top:calc(100% + 7px);right:0;min-width:246px;background:var(--panel);
+    border:1px solid var(--line);border-radius:11px;padding:6px;z-index:80;
+    box-shadow:0 12px 34px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:2px}
+  .menu-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;
+    background:transparent;border:none;color:var(--text);padding:8px 10px;border-radius:8px;
+    font-size:13px;font-weight:600;text-align:left;cursor:pointer;line-height:1.3}
+  .menu-item:hover:not(:disabled),.menu-item:focus-visible{background:var(--panel2)}
+  .menu-item:disabled{opacity:.38;cursor:default}
+  .menu-item .menu-sub{font-size:11px;font-weight:400;color:var(--dim)}
+  .menu-item.win{box-shadow:inset 3px 0 0 var(--green)}
+  .menu-item.lose{box-shadow:inset 3px 0 0 var(--red)}
+  .menu-sep{height:1px;background:var(--line);margin:4px 2px}
+  .menu-item.lang-item{flex-direction:row;align-items:center;justify-content:space-between;gap:16px}
+  .menu-item .check{visibility:hidden;color:var(--accent);font-weight:700}
+  .menu-item.active .check{visibility:visible}
+  .menu-item.active{color:var(--text)}
+  .lang-btn{font-weight:600;color:var(--text);min-width:64px;justify-content:center}
+  .speed-btn{font-weight:700;color:var(--text);min-width:56px;justify-content:center;padding:8px 10px;
+    font-variant-numeric:tabular-nums;letter-spacing:.02em;transition:border-color .15s,background .15s,color .15s}
+  .speed-btn.fast{border-color:var(--gold);color:var(--gold);background:var(--panel2)}
+  .speed-btn.bump{animation:speedBump .22s ease-out}
+  @keyframes speedBump{0%{transform:scale(1)}45%{transform:scale(1.2)}100%{transform:scale(1)}}
+
+  /* ----------------------------------------------------------------- board */
+  .boardbox{position:relative;flex:1;min-height:0;padding:8px 12px;display:flex;align-items:stretch;justify-content:center;overflow:hidden}
+  .boardwrap{display:flex;gap:16px;align-items:center;justify-content:center;width:100%;height:100%;min-height:0}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:6px;
+    width:520px;height:520px;flex:none}
+  .sideinfo{flex:1 1 240px;min-width:0;max-width:none;height:100%;display:flex;flex-direction:column;
+    justify-content:flex-start;gap:10px;padding:14px;overflow:auto;
+    background:var(--panel2);border:1px solid var(--line);border-radius:12px}
+  .cell{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+    background:var(--panel2);border-radius:8px;font-size:calc(var(--bs,520px) * 0.056);font-weight:700;color:var(--dim);
+    transition:background .12s,box-shadow .12s;min-width:0;min-height:0}
+  .cell.you{background:var(--cell-you-bg);color:var(--cell-you-fg);box-shadow:0 0 0 2px var(--cell-you-ring) inset}
+  .cell.you.mk{box-shadow:0 0 0 2px var(--gold) inset;color:var(--cell-you-mk-fg)}
+  .cell.monkey{background:var(--cell-mk-bg);color:var(--cell-mk-fg);box-shadow:0 0 0 1px var(--cell-mk-ring) inset}
+  .cell.human{background:var(--cell-hu-bg);color:var(--cell-hu-fg);box-shadow:0 0 0 1px var(--cell-hu-ring) inset}
+  .cell.ball{background:var(--cell-ball-bg);color:var(--cell-ball-fg)}
+  .cell.item{background:var(--cell-item-bg);box-shadow:inset 0 0 0 2px var(--violet)}
+  .cell.item.golden{box-shadow:inset 0 0 0 2px var(--item-gold)}
+  .cell.item.boots{box-shadow:inset 0 0 0 2px var(--item-boots)}
+  .cell.item.feint{box-shadow:inset 0 0 0 2px var(--item-feint)}
+  .cell.hold{outline:2px dashed var(--gold);outline-offset:-3px}
+  .coord{font-size:max(9px,calc(var(--bs,520px) * 0.019));color:var(--coord);position:absolute;top:4px;left:6px;font-weight:400}
+  .g-item{font-size:calc(var(--bs,520px) * 0.05);font-weight:700;color:var(--item-fg)}
+  .bp{display:none}
+  .bp.ballpin{display:block;position:absolute;bottom:4px;right:5px;width:calc(var(--bs,520px) * 0.02);height:calc(var(--bs,520px) * 0.02);
+    min-width:8px;min-height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1px var(--panel)}
+
+  /* ----------------------------------------------------------------- stats */
+  .stats{display:grid;grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr)) auto;gap:8px;
+    flex:1;min-height:0}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;
+    display:flex;flex-direction:row;align-items:center;gap:10px}
+  .stat .role{order:1;align-self:center;line-height:1.1;
+    font-size:17px;font-weight:500;letter-spacing:.05em;text-transform:uppercase}
+  .stat .nm{order:2;font-size:12px;letter-spacing:.05em;text-transform:uppercase;
+    color:var(--dim);font-weight:600;margin-left:2px}
+  .stat b{order:3;margin-left:auto;font-size:32px;color:var(--text);font-weight:700;line-height:1}
+  .stat.me b{color:var(--me)}
+  .stat.mk b{color:var(--gold)}
+  .stat.is-mk{box-shadow:inset -3px 0 0 var(--stat-mk-bar);background:var(--stat-mk-bg)}
+  .stat.me{border-color:var(--me);box-shadow:inset 4px 0 0 var(--me);background:var(--me-bg)}
+  .stat.me.is-mk{border-color:var(--me);box-shadow:inset 4px 0 0 var(--me);background:var(--stat-mk-bg)}
+  .stat.me .role,.stat.me .nm,.stat.me b{font-weight:800}
+  .stat.me .role{color:var(--me)}
+  .stat.me.is-mk .role{color:var(--gold)}
+  .stat.me .nm{color:var(--text)}
+  .role.human{color:var(--role-human)}
+  .role.monkey{color:var(--role-monkey)}
+  .stat.wide{flex-direction:row;align-items:center;
+    justify-content:space-between;gap:12px;padding:10px 14px}
+  .stat.wide .lead{display:flex;flex-direction:column;gap:3px;align-items:flex-start;min-width:0}
+  .stat.wide .lead b{font-size:14px;line-height:1.25}
+  .stat.wide .rt{display:flex;flex-direction:column;gap:3px;align-items:flex-end;flex:none}
+  .stat.wide .rt .nm{order:0;font-size:11px;margin-left:0}
+  .stat.wide .rt .who{order:1;font-size:19px;font-weight:700;color:var(--gold);line-height:1}
+  .detail{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px;color:var(--dim);
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  .detail b{color:var(--text);font-weight:500;justify-self:start}
+  .bag{display:flex;gap:6px;flex-wrap:wrap;align-items:center;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  .bag .muted{font-size:12px}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:20px;
+    padding:3px 9px;font-size:12px;color:var(--text)}
+  .chip b{color:var(--gold);font-weight:600}
+  .muted{color:var(--muted);font-size:12px}
+  .sw{display:inline-block;width:19px;height:19px;border-radius:5px;background:var(--cell-item-bg);
+    font-size:11px;font-weight:700;color:var(--item-fg);text-align:center;line-height:19px;
+    margin-right:7px;vertical-align:middle}
+  .sw.g{box-shadow:inset 0 0 0 2px var(--item-gold)}
+  .sw.b{box-shadow:inset 0 0 0 2px var(--item-boots)}
+  .sw.f{box-shadow:inset 0 0 0 2px var(--item-feint)}
+
+  /* ------------------------------------------------------- game over modal */
+  .end-overlay{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+    padding:16px;background:var(--tour-dim);backdrop-filter:blur(2px)}
+  /* The win/lose modal is deliberately NOT scaled by game speed: it is the
+     result of the game, so its entrance always plays at the full pace. */
+  .end-overlay:not([hidden]){animation:endOverlayIn .2s ease-out both}
+  .end-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:26px 36px 22px;min-width:230px;max-width:min(340px,92%);text-align:center;
+    box-shadow:0 22px 60px rgba(0,0,0,.45)}
+  .end-overlay:not([hidden]) .end-card{animation:endCardIn .62s cubic-bezier(.2,.9,.25,1.2) both}
+  .end-badge{width:56px;height:56px;border-radius:50%;margin:0 auto 12px;display:flex;
+    align-items:center;justify-content:center;font-size:28px;font-weight:800;line-height:1}
+  .end-overlay:not([hidden]) .end-badge{animation:endBadgePop .55s .18s cubic-bezier(.3,1.5,.5,1) both}
+  .end-badge.win{background:var(--badge-win-bg);color:var(--badge-win-fg)}
+  .end-badge.lose{background:var(--badge-lose-bg);color:var(--badge-lose-fg)}
+  .end-card h2{margin:0 0 18px;font-size:26px;font-weight:800;letter-spacing:.5px}
+  .end-overlay:not([hidden]) .end-card h2{animation:endTitleIn .4s .26s ease-out both}
+  .end-card h2.win{color:var(--green)}
+  .end-card h2.lose{color:var(--red)}
+  .end-actions{display:flex;gap:8px;justify-content:center}
+  .end-actions button{padding:8px 16px;font-size:13px;border-radius:9px}
+  @keyframes endOverlayIn{from{opacity:0}to{opacity:1}}
+  @keyframes endCardIn{
+    0%{opacity:0;transform:translateY(30px) scale(.55) rotate(-5deg)}
+    55%{opacity:1;transform:translateY(-10px) scale(1.08) rotate(2deg)}
+    78%{transform:translateY(4px) scale(.97) rotate(-.8deg)}
+    100%{opacity:1;transform:translateY(0) scale(1) rotate(0deg)}
+  }
+  @keyframes endBadgePop{
+    0%{opacity:0;transform:scale(0) rotate(-120deg)}
+    65%{opacity:1;transform:scale(1.28) rotate(12deg)}
+    85%{transform:scale(.92) rotate(-5deg)}
+    100%{opacity:1;transform:scale(1) rotate(0deg)}
+  }
+  @keyframes endTitleIn{from{opacity:0;transform:translateY(12px) scale(.9)}to{opacity:1;transform:none}}
+
+  /* ------------------------------------------------------- event toasts */
+  .toast-wrap{position:absolute;top:14px;left:0;right:0;z-index:30;display:flex;flex-direction:column;
+    align-items:center;gap:8px;padding:0 12px;pointer-events:none}
+  .toast{display:inline-flex;align-items:center;gap:9px;max-width:100%;padding:9px 16px 9px 10px;
+    border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--text);
+    font-size:14px;font-weight:700;line-height:1.2;box-shadow:0 12px 30px rgba(0,0,0,.32);
+    animation:toastIn calc(.34s * var(--anim)) cubic-bezier(.2,1.3,.4,1) both}
+  .toast.leaving{animation:toastOut calc(.24s * var(--anim)) ease-in both}
+  .toast .t-ic{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:11.5px;font-weight:800;line-height:1}
+  .toast.score .t-ic{background:var(--badge-lose-bg);color:var(--badge-lose-fg)}
+  .toast.score.you{border-color:var(--green)}
+  .toast.score.you .t-ic{background:var(--badge-win-bg);color:var(--badge-win-fg)}
+  .toast.item .t-ic{background:var(--cell-item-bg);color:var(--item-fg);box-shadow:inset 0 0 0 2px var(--item-gold)}
+  .toast.item.boots .t-ic{box-shadow:inset 0 0 0 2px var(--item-boots)}
+  .toast.item.feint .t-ic{box-shadow:inset 0 0 0 2px var(--item-feint)}
+  @keyframes toastIn{from{opacity:0;transform:translateY(-14px) scale(.9)}to{opacity:1;transform:none}}
+  @keyframes toastOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-10px) scale(.96)}}
+
+  /* -------------------------------------------------------------- controls */
+  .controls{padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+  .controls-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .controls-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .controls-head .ghost{padding:6px 10px;font-size:12.5px;border-radius:8px}
+  .modeswitch{display:inline-flex;background:var(--panel2);border-radius:9px;padding:3px;gap:2px}
+  .mode-btn{background:transparent;color:var(--dim);border:none;border-radius:7px;
+    padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .mode-btn:hover:not(.active){color:var(--text)}
+  .mode-btn.active{background:var(--accent);color:var(--accent-fg)}
+  .mode-btn:disabled{opacity:.45;cursor:default}
+  .mode-pane{display:flex;align-items:center;gap:10px;min-height:54px}
+  #paneCommand{padding:0 2px}
+  #paneInteractive{justify-content:center;min-height:0;padding:4px 0}
+  #paneInteractive.pad-off{padding:0}
+  .pad{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(2,76px);gap:10px;flex:none}
+  .padbtn{width:76px;height:76px;padding:0;border-radius:14px;background:var(--pad-bg);
+    border:1px solid var(--line);color:var(--pad-fg);font-size:30px;font-weight:700;line-height:1;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;
+    transition:background .12s,transform .08s,box-shadow .12s,color .12s}
+  .padbtn:hover:not(:disabled){background:var(--pad-bg-hover)}
+  button.padbtn.pressed,button.padbtn:active:not(:disabled){background:var(--accent);color:var(--accent-fg);
+    border-color:var(--accent);transform:translateY(1px) scale(.94);
+    box-shadow:0 0 0 3px var(--input-ring) inset}
+  .padbtn:disabled{opacity:.4;cursor:default}
+  .padbtn.up{grid-column:2;grid-row:1}
+  .padbtn.left{grid-column:1;grid-row:2}
+  .padbtn.down{grid-column:2;grid-row:2}
+  .padbtn.right{grid-column:3;grid-row:2}
+
+  /* ----------------------------------------------------------------- inputs */
+  input[type=text]{flex:1;background:var(--input-bg);border:1px solid var(--line);border-radius:9px;
+    color:var(--text);padding:8px 11px;font-family:Consolas,monospace;font-size:14px;outline:none;min-width:0}
+  input[type=text]:focus{border-color:var(--input-focus);box-shadow:0 0 0 2px var(--input-ring)}
+  button{background:var(--accent);border:none;color:var(--accent-fg);padding:8px 14px;border-radius:9px;
+    font-size:14px;cursor:pointer;font-weight:500;font-family:inherit}
+  button:hover:not(:disabled){background:var(--accent-hover)}
+  button:disabled{opacity:.4;cursor:default}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--dim)}
+  button.ghost:hover:not(:disabled){background:var(--panel2);color:var(--text)}
+
+  /* ------------------------------------------------------ command autocomplete */
+  .cmd-field{position:relative;flex:1;min-width:0;display:flex}
+  .cmd-field input{flex:1;min-width:0}
+  .suggest{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:60;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;
+    max-height:236px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .suggest::-webkit-scrollbar{width:8px}
+  .suggest::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:4px}
+  button.suggest-item{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;
+    background:transparent;border:none;border-radius:7px;padding:7px 9px;cursor:pointer;text-align:left;
+    color:var(--text);font-size:13px;font-weight:500;line-height:1.35}
+  button.suggest-item:hover:not(:disabled),button.suggest-item.active{background:var(--panel2)}
+  .suggest-item .sug-cmd{font-family:Consolas,monospace;font-size:13px;color:var(--code-fg);white-space:nowrap}
+  .suggest-item .sug-hint{font-size:11.5px;color:var(--dim);font-weight:400;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .suggest-foot{font-size:11px;color:var(--muted);padding:5px 9px 3px;border-top:1px solid var(--line);margin-top:3px;
+    display:flex;justify-content:space-between;gap:8px;white-space:nowrap;overflow:hidden}
+
+  /* ------------------------------------------------------------ right column */
+  .logbox{display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
+  .loghead{padding:10px 16px;border-bottom:1px solid var(--line);color:var(--dim);font-size:13px;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none}
+  pre#log{flex:1;margin:0;padding:12px 14px;overflow:auto;font-family:Consolas,monospace;
+    font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;min-height:0}
+  pre#log::-webkit-scrollbar{width:10px}
+  pre#log::-webkit-scrollbar-track{background:transparent}
+  pre#log::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:5px}
+  pre#log::-webkit-scrollbar-thumb:hover{background:var(--scroll-hover)}
+  .splitter{display:flex;align-items:center;justify-content:center;cursor:row-resize;touch-action:none;
+    user-select:none;outline:none}
+  .splitter::before{content:"";width:46px;height:4px;border-radius:999px;background:var(--line);
+    transition:background .15s,width .15s}
+  .splitter:hover::before,.splitter:focus-visible::before,.splitter.dragging::before{background:var(--accent);width:66px}
+  .helps{padding:16px;overflow:auto;min-height:0}
+  .helps h2{font-size:12px;color:var(--dim);font-weight:600;margin:0 0 10px;
+    letter-spacing:.08em;text-transform:uppercase}
+  .cmdrow{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .cmdrow:last-child{border-bottom:none}
+  code{font-family:Consolas,monospace;color:var(--code-fg);background:var(--code-bg);
+    padding:2px 6px;border-radius:5px;font-size:13px;white-space:nowrap}
+  .cmdrow span{color:var(--dim);line-height:1.5}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;color:var(--dim);margin-top:12px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:middle}
+  .legend b{color:var(--text)}
+
+  /* ------------------------------------------------------------------ tour */
+  .tour-overlay{position:fixed;inset:0;z-index:90}
+  .tour-spot{position:fixed;z-index:91;pointer-events:none;border-radius:12px;
+    box-shadow:0 0 0 9999px var(--tour-dim);outline:2px solid var(--spot-ring);
+    transition:left .18s ease,top .18s ease,width .18s ease,height .18s ease}
+  .tour-card{position:fixed;z-index:92;left:50%;transform:translateX(-50%);
+    width:min(560px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.45);bottom:24px}
+  .tour-card.top{bottom:auto;top:24px}
+  .tour-step{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:600}
+  .tour-card h3{margin:4px 0 6px;font-size:17px;color:var(--text)}
+  .tour-card p{margin:0;color:var(--dim);font-size:13.5px;line-height:1.6}
+  .tour-actions{display:flex;align-items:center;gap:8px;margin-top:14px}
+  .tour-dots{display:flex;gap:5px;margin:0 auto}
+  .tour-dot{width:7px;height:7px;border-radius:50%;background:var(--line)}
+  .tour-dot.on{background:var(--gold)}
+  .tour-actions button{padding:8px 14px;font-size:13px}
+
+  @media (max-width:1020px){
+    body{overflow:auto}
+    .app{height:auto;min-height:100vh}
+    .wrap{grid-template-columns:1fr;height:auto}
+    .maincol{min-height:0}
+    .side{grid-template-rows:320px 12px auto;height:auto}
+    .boardbox{flex:none;overflow:visible}
+    .boardwrap{height:auto;flex-wrap:wrap}
+    .sideinfo{flex:1 1 260px;width:auto;max-width:none;height:auto;justify-content:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="titleline">
+        <h1>Monkey in the Middle</h1>
+        <span class="demo-tag" data-i18n="demoTag">UI DEMO</span>
+      </div>
+      <span class="sub" data-i18n="sub">Three players, one ball. The monkey cannot pass.</span>
+    </div>
+    <div class="top-actions">
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="Switch theme" title="Switch theme"></button>
+      <button id="speedBtn" class="ghost-btn speed-btn" type="button" title="Game speed" aria-label="Game speed"><span id="speedLabel">1×</span></button>
+      <div class="menu-wrap">
+        <button id="langBtn" class="ghost-btn lang-btn" type="button" aria-haspopup="true" aria-expanded="false"
+                data-i18n-title="langTitle" title="Language">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18"></path></svg>
+          <span id="langLabel">EN</span><span class="caret">▾</span>
+        </button>
+        <div id="langMenu" class="menu" hidden role="menu">
+          <button class="menu-item lang-item" data-lang="en" type="button" role="menuitemradio" aria-checked="false"><span>English</span><span class="check">✓</span></button>
+          <button class="menu-item lang-item" data-lang="zh" type="button" role="menuitemradio" aria-checked="false"><span>中文</span><span class="check">✓</span></button>
+        </div>
+      </div>
+      <button id="guideBtn" class="ghost-btn" type="button" data-i18n-title="guideTitle" title="Step-by-step guide to the interface">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8"></path>
+          <circle cx="12" cy="17" r=".6" fill="currentColor"></circle>
+        </svg>
+        <span data-i18n="guide">Guide</span>
+      </button>
+      <div class="menu-wrap">
+        <button id="demoBtn" class="ghost-btn" type="button" aria-haspopup="true" aria-expanded="false"></button>
+        <div id="demoMenu" class="menu" hidden role="menu">
+          <button id="demowin" class="menu-item win" type="button" role="menuitem"><span data-i18n="playWin">▶ Play a win</span><span class="menu-sub" data-i18n="playWinSub">Shortest winning walkthrough · seed 8</span></button>
+          <button id="demolose" class="menu-item lose" type="button" role="menuitem"><span data-i18n="playLose">▶ Play a loss</span><span class="menu-sub" data-i18n="playLoseSub">Full-rules walkthrough · seed 9</span></button>
+          <div class="menu-sep"></div>
+          <button id="demostop" class="menu-item" type="button" role="menuitem" disabled data-i18n="stopDemo">■ Stop demo</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="maincol">
+      <div class="card boardbox" id="boardbox">
+        <div class="boardwrap">
+          <div class="grid" id="grid"></div>
+          <div class="sideinfo">
+            <div class="stats" id="stats"></div>
+            <div class="detail" id="detail"></div>
+            <div class="bag" id="bag"></div>
+          </div>
+        </div>
+        <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+        <div id="endOverlay" class="end-overlay" hidden>
+          <div class="end-card" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+            <div id="endBadge" class="end-badge">✓</div>
+            <h2 id="endTitle">You win!</h2>
+            <div class="end-actions">
+              <button id="endNew" type="button" data-i18n="newGame">New game</button>
+              <button id="endClose" class="ghost" type="button" data-i18n="endClose">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card controls">
+        <div class="controls-head">
+          <div class="modeswitch" id="modeSwitch" role="tablist" aria-label="Input mode">
+            <button class="mode-btn active" data-mode="command" id="modeCmd" type="button" role="tab" aria-selected="true" data-i18n="command">Command</button>
+            <button class="mode-btn" data-mode="interactive" id="modePad" type="button" role="tab" aria-selected="false" data-i18n="interactive">Interactive</button>
+          </div>
+          <div class="controls-right">
+            <button class="ghost" id="padToggle" type="button" hidden aria-pressed="false" data-i18n-title="padToggleTitle"></button>
+            <button class="ghost" id="newgame" type="button" data-i18n="newGame">New game</button>
+          </div>
+        </div>
+        <div class="mode-pane" id="paneCommand">
+          <div class="cmd-field">
+            <input id="cmd" type="text" data-i18n-ph="cmdPlaceholder" placeholder="Type a command, e.g. move(4,3) / pass(4,5) / use(golden)" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cmdSuggest">
+            <div id="cmdSuggest" class="suggest" hidden role="listbox" aria-label="Command suggestions"></div>
+          </div>
+          <button id="send" type="button" data-i18n="run">Run</button>
+        </div>
+        <div class="mode-pane" id="paneInteractive" hidden>
+          <div class="pad" id="pad" aria-label="Move pad">
+            <button class="padbtn up" data-dir="up" type="button" title="Up (W / ↑)" aria-label="Move up">↑</button>
+            <button class="padbtn left" data-dir="left" type="button" title="Left (A / ←)" aria-label="Move left">←</button>
+            <button class="padbtn down" data-dir="down" type="button" title="Down (S / ↓)" aria-label="Move down">↓</button>
+            <button class="padbtn right" data-dir="right" type="button" title="Right (D / →)" aria-label="Move right">→</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side" id="side">
+      <div class="card logbox">
+        <div class="loghead"><span data-i18n="output">Output</span><span id="turninfo">—</span></div>
+        <pre id="log">Connecting…</pre>
+      </div>
+      <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" aria-label="Resize output and how to play" aria-valuemin="18" aria-valuemax="82" aria-valuenow="40" tabindex="0" data-i18n-title="splitterTitle" title="Drag to resize the two panels (double-click to reset)"></div>
+      <div class="card helps" id="helpsBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- tour overlay -->
+<div id="tourOverlay" class="tour-overlay" hidden>
+  <div id="tourSpot" class="tour-spot"></div>
+  <div id="tourCard" class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <div class="tour-step" id="tourStep">1 / 10</div>
+    <h3 id="tourTitle">The board</h3>
+    <p id="tourText"></p>
+    <div class="tour-actions">
+      <button class="ghost" id="tourSkip" type="button" data-i18n="skip">Skip</button>
+      <span class="tour-dots" id="tourDots"></span>
+      <button class="ghost" id="tourBack" type="button" data-i18n="back">Back</button>
+      <button id="tourNext" type="button" data-i18n="next">Next</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ------------------------------------------------------------------ setup */
+const grid = document.getElementById('grid');
+const logEl = document.getElementById('log');
+const cmdEl = document.getElementById('cmd');
+const cmdSuggest = document.getElementById('cmdSuggest');
+const turnEl = document.getElementById('turninfo');
+const statsEl = document.getElementById('stats');
+const detailEl = document.getElementById('detail');
+const bagEl = document.getElementById('bag');
+const themeBtn = document.getElementById('themeBtn');
+const guideBtn = document.getElementById('guideBtn');
+const modeSwitch = document.getElementById('modeSwitch');
+const paneCommand = document.getElementById('paneCommand');
+const paneInteractive = document.getElementById('paneInteractive');
+const padEl = document.getElementById('pad');
+const padToggle = document.getElementById('padToggle');
+const boardboxEl = document.getElementById('boardbox');
+const sideEl = document.getElementById('side');
+const splitterEl = document.getElementById('splitter');
+const helpsBody = document.getElementById('helpsBody');
+const demoBtn = document.getElementById('demoBtn');
+const demoMenu = document.getElementById('demoMenu');
+const langBtn = document.getElementById('langBtn');
+const langMenu = document.getElementById('langMenu');
+
+const ITEM_GLYPH = { golden: 'G', boots: 'B', feint: 'F' };
+const ITEM_CLASS = { golden: 'golden', boots: 'boots', feint: 'feint' };
+const ITEM_NAME_KEY = { golden: 'itemGolden', boots: 'itemBoots', feint: 'itemFeint' };
+
+let lastState = null;
+let mode = 'command';
+let actionBusy = false;
+let demoBusy = false, demoAbort = false;
+let tourOpen = false;
+let currentLang = 'en';
+let suggestItems = [];
+let suggestIdx = -1;
+let suggestOpen = false;
+let endDismissedKey = null;
+const PAD_KEY = 'mitm-hidepad';
+let padHidden = (() => {
+  try { return localStorage.getItem(PAD_KEY) === '1'; } catch (e) { return false; }
+})();
+
+/* ------------------------------------------------------------------ i18n */
+const HELPS_EN = `
+  <h2>How to play</h2>
+  <div class="cmdrow"><code>wait</code><span>Do nothing this turn. The monkey needs it to sit on a passing line.</span></div>
+  <div class="cmdrow"><code>move(R,C)</code><span>One step. Humans move 4 ways; the monkey also moves diagonally (8 ways). The ball and items are picked up automatically when you step on them.</span></div>
+  <div class="cmdrow"><code>pass(R,C)</code><span>Throw the ball 2 cells (any direction), or hand it to an adjacent player.</span></div>
+  <div class="cmdrow"><code>use(golden)</code><span>Golden ball: +2 points.</span></div>
+  <div class="cmdrow"><code>use(feint)</code><span>Feint: your next pass cannot be intercepted.</span></div>
+  <div class="cmdrow"><code>use(boots,R,C)</code><span>Boots: move 2 cells in a straight line.</span></div>
+  <div class="cmdrow"><code>quit</code><span>End this game.</span></div>
+
+  <h2 style="margin-top:18px">Scoring</h2>
+  <div class="cmdrow"><span>Pass completed to another human → the <b>thrower +1</b></span></div>
+  <div class="cmdrow"><span>Pass intercepted → <b>monkey +1</b>; thrower and monkey swap roles</span></div>
+  <div class="cmdrow"><span>Ball picked up from the ground → <b>picker +1</b></span></div>
+  <div class="cmdrow"><span>Golden ball used → <b>+2</b></span></div>
+
+  <h2 style="margin-top:18px">Symbols</h2>
+  <div class="legend">
+    <div><i style="background:var(--cell-you-bg);box-shadow:0 0 0 2px var(--cell-you-ring) inset"></i><b>@</b> you (white ring)</div>
+    <div><i style="background:var(--cell-you-bg);box-shadow:0 0 0 2px var(--gold) inset"></i><b>@</b> you (amber = monkey)</div>
+    <div><i style="background:var(--cell-mk-bg)"></i><b>M</b> AI monkey</div>
+    <div><i style="background:var(--cell-hu-bg)"></i><b>h</b> AI human</div>
+    <div><i style="background:var(--cell-ball-bg)"></i><b>o</b> ball on the ground</div>
+    <div><i style="background:var(--panel);box-shadow:0 0 0 2px var(--gold) inset"></i>dashed ring = holder</div>
+  </div>
+
+  <h2 style="margin-top:18px">Items</h2>
+  <div class="cmdrow"><span><i class="sw g">G</i>golden ball — <code>use(golden)</code> gives +2</span></div>
+  <div class="cmdrow"><span><i class="sw b">B</i>boots — <code>use(boots,R,C)</code> moves 2 cells straight</span></div>
+  <div class="cmdrow"><span><i class="sw f">F</i>feint — <code>use(feint)</code> makes the next pass safe</span></div>
+  <div class="muted" style="margin-top:6px">All items share the purple tile; the border colour tells them apart.</div>
+
+  <div class="muted" style="margin-top:12px;line-height:1.6">
+    <b>@</b> is always you. A small gold dot in a corner means the ball lies under that character.
+    The backpack holds 2 items; unused items expire after 6 turns.
+    <br>Refreshing the page does <b>not</b> restart the game — use “New game”.
+  </div>`;
+
+const HELPS_ZH = `
+  <h2>玩法说明</h2>
+  <div class="cmdrow"><code>wait</code><span>本回合什么也不做。猴子需要它停在传球路线上。</span></div>
+  <div class="cmdrow"><code>move(R,C)</code><span>移动一格。人类可走 4 个方向；猴子还可以斜走（8 个方向）。踩到球或道具会自动拾取。</span></div>
+  <div class="cmdrow"><code>pass(R,C)</code><span>把球传出 2 格（任意方向），或传给相邻的玩家。</span></div>
+  <div class="cmdrow"><code>use(golden)</code><span>金球：+2 分。</span></div>
+  <div class="cmdrow"><code>use(feint)</code><span>假动作：下一次传球无法被拦截。</span></div>
+  <div class="cmdrow"><code>use(boots,R,C)</code><span>靴子：沿直线移动 2 格。</span></div>
+  <div class="cmdrow"><code>quit</code><span>结束本局游戏。</span></div>
+
+  <h2 style="margin-top:18px">计分</h2>
+  <div class="cmdrow"><span>成功传给另一名人类 → <b>传球者 +1</b></span></div>
+  <div class="cmdrow"><span>传球被拦截 → <b>猴子 +1</b>；传球者与猴子交换角色</span></div>
+  <div class="cmdrow"><span>从地上捡起球 → <b>捡球者 +1</b></span></div>
+  <div class="cmdrow"><span>使用金球 → <b>+2</b></span></div>
+
+  <h2 style="margin-top:18px">符号</h2>
+  <div class="legend">
+    <div><i style="background:var(--cell-you-bg);box-shadow:0 0 0 2px var(--cell-you-ring) inset"></i><b>@</b> 你（浅色圆环）</div>
+    <div><i style="background:var(--cell-you-bg);box-shadow:0 0 0 2px var(--gold) inset"></i><b>@</b> 你（琥珀色 = 猴子）</div>
+    <div><i style="background:var(--cell-mk-bg)"></i><b>M</b> AI 猴子</div>
+    <div><i style="background:var(--cell-hu-bg)"></i><b>h</b> AI 人类</div>
+    <div><i style="background:var(--cell-ball-bg)"></i><b>o</b> 地上的球</div>
+    <div><i style="background:var(--panel);box-shadow:0 0 0 2px var(--gold) inset"></i>虚线环 = 持球者</div>
+  </div>
+
+  <h2 style="margin-top:18px">道具</h2>
+  <div class="cmdrow"><span><i class="sw g">G</i>金球 — <code>use(golden)</code> 得 +2 分</span></div>
+  <div class="cmdrow"><span><i class="sw b">B</i>靴子 — <code>use(boots,R,C)</code> 直线移动 2 格</span></div>
+  <div class="cmdrow"><span><i class="sw f">F</i>假动作 — <code>use(feint)</code> 让下一次传球安全</span></div>
+  <div class="muted" style="margin-top:6px">所有道具共用紫色格；边框颜色用于区分种类。</div>
+
+  <div class="muted" style="margin-top:12px;line-height:1.6">
+    <b>@</b> 始终代表你。角落的小金点表示该角色脚下有球。
+    背包最多放 2 个道具；未使用的道具 6 回合后过期。
+    <br>刷新页面<b>不会</b>重开游戏——请使用“新游戏”。
+  </div>`;
+
+const I18N = {
+  en: {
+    sub: 'Three players, one ball. The monkey cannot pass.',
+    demoTag: 'UI DEMO',
+    guide: 'Guide',
+    guideTitle: 'Step-by-step guide to the interface',
+    demo: 'Demo',
+    demoRunning: 'Running…',
+    playWin: '▶ Play a win',
+    playWinSub: 'Shortest winning walkthrough · seed 8',
+    playLose: '▶ Play a loss',
+    playLoseSub: 'Full-rules walkthrough · seed 9',
+    stopDemo: '■ Stop demo',
+    langTitle: 'Language',
+    roleMonkey: 'You are the monkey',
+    roleHuman: 'You are a human',
+    statusPlay: 'Playing',
+    statusWin: 'You win',
+    statusLose: 'You lose',
+    endWinTitle: 'You win!',
+    endLoseTitle: 'You lose!',
+    endClose: 'Close',
+    toastItem: 'Picked up {item}',
+    toastScoreYou: 'You scored +{delta}',
+    toastScoreOther: '{who} scored +{delta}',
+    newGameError: 'Could not start a new game: {msg}',
+    output: 'Output',
+    turnInfo: 'Turn {turn} / {max} · target {target}',
+    you: 'You',
+    ai1: 'AI h1',
+    ai2: 'AI h2',
+    roleMonkeyShort: 'monkey',
+    roleHumanShort: 'human',
+    ball: 'Ball',
+    heldBy: 'held by {who}',
+    onGround: 'on the ground',
+    onGroundAt: 'on the ground at {cell}',
+    currentHolder: 'Current holder',
+    nobody: 'nobody',
+    backpack: 'Backpack',
+    empty: 'empty',
+    groundLabel: 'On ground',
+    nothing: 'nothing',
+    at: ' at ',
+    turn: 'Turn',
+    target: 'Target',
+    targetPts: '{n} points',
+    command: 'Command',
+    interactive: 'Interactive',
+    newGame: 'New game',
+    hidePad: 'Hide buttons',
+    showPad: 'Show buttons',
+    padToggleTitle: 'Hide the arrow buttons and control with WASD / arrow keys',
+    cmdPlaceholder: 'Type a command, e.g. move(4,3) / pass(4,5) / use(golden)',
+    run: 'Run',
+    hintWait: 'Do nothing this turn',
+    hintMove: 'Move one cell',
+    hintPass: 'Throw 2 cells or hand off to an adjacent player',
+    hintUseGolden: 'Golden ball: +2 points',
+    hintUseFeint: 'Next pass cannot be intercepted',
+    hintUseBoots: 'Boots: move 2 cells straight',
+    hintQuit: 'End this game',
+    hintSuggestFoot: '↑↓ select · Tab complete · Enter run · Esc close',
+    splitterTitle: 'Drag to resize the two panels (double-click to reset)',
+    skip: 'Skip',
+    back: 'Back',
+    next: 'Next',
+    done: 'Done',
+    logReady: 'Type a command below and press Enter.',
+    logError: 'Cannot reach the backend. In SWI-Prolog run: ?- [web]. ?- start_web.',
+    demoPrefix: 'Demo: {kind}{seed}',
+    demoSeed: ' (seed {seed})',
+    demoStopped: '=== demo stopped at turn {turn} ===',
+    demoFinished: '=== demo finished: {status} ===',
+    demoRejected: '> wait   (previous command was rejected)',
+    demoNextSeed: '(seed {seed} did not finish a win - trying the next seed)',
+    demoNoWin: '=== no seed in the list produced a win ===',
+    demoError: 'Demo error: {msg}',
+    themeToLight: 'Switch to light mode',
+    themeToDark: 'Switch to dark mode',
+    speedTitle: 'Game speed: {speed}× (click to switch 1× / 2× / 4×)',
+    itemGolden: 'golden',
+    itemBoots: 'boots',
+    itemFeint: 'feint',
+    helpsHtml: HELPS_EN,
+    tour: {
+      boardTitle: 'The board',
+      boardText: 'This is the 7×7 board. <b>@</b> is you, <b>M</b> is the AI monkey, <b>h</b> is an AI human, <b>o</b> is a loose ball, and <b>G / B / F</b> are items on the floor. The dashed ring marks the current holder; a small gold dot marks the ball under a character. The board now takes most of the left area.',
+      infoTitle: 'Scores, roles and your bag',
+      infoText: 'Each seat shows its current role and score. Below are who holds the ball, the turn counter and the target, then your backpack and the items lying on the ground. First to 8 points wins; the game ends after 100 turns.',
+      cmdTitle: 'Command mode',
+      cmdText: 'Command mode sends one typed action per turn: <code>move(R,C)</code>, <code>pass(R,C)</code>, <code>wait</code>, <code>use(golden)</code>, <code>use(feint)</code> or <code>use(boots,R,C)</code>. Press Enter or click Run. Use “New game” to restart at any time.',
+      padTitle: 'Interactive mode',
+      padText: 'Interactive mode replaces typing with a move pad: click the arrows, or press <b>W A S D</b> / <b>↑ ← ↓ →</b> on the keyboard to move one cell. Use “Hide buttons” to hide the pad and keep playing with the keyboard; the board then gets the extra space. Switch back to Command when you want to pass or use an item.',
+      logTitle: 'Output log',
+      logText: 'Every command and the game’s reply appear in this panel — including the AI’s planning messages, plan reuse, obsolete plans, interceptions and scoring. It fills the upper part of the right column and scrolls on its own.',
+      splitTitle: 'Drag the divider',
+      splitText: 'Drag the bar between Output and How to play to make one panel taller and the other shorter. Double-click it (or focus it and press ↑ / ↓) to reset the 40 / 60 default split.',
+      demoTitle: 'Demo menu',
+      demoText: 'Click “Demo” to choose <b>Play a win</b> (shortest winning walkthrough, seed 8) or <b>Play a loss</b> (full-rules walkthrough, seed 9). While a demo is running you can stop it from the same menu. Button demos never write transcript.txt.',
+      helpsTitle: 'How to play',
+      helpsText: 'The reference panel below the output: every command, the scoring rules, the symbol legend and the item list. It scrolls independently, so the output above never pushes it away.',
+      themeTitle: 'Light and dark theme',
+      themeText: 'The theme button switches between dark and light. On first load the page follows your system setting; after you toggle it, your choice is remembered in this browser.',
+      langTitle: 'Language',
+      langText: 'The language button switches the interface between English and 中文. Labels, the how-to-play panel and this tour update immediately; game log lines from the Prolog backend stay in English.'
+    }
+  },
+  zh: {
+    sub: '三人一球，猴子不能传球。',
+    demoTag: '界面演示',
+    guide: '指南',
+    guideTitle: '分步界面指引',
+    demo: '演示',
+    demoRunning: '运行中…',
+    playWin: '▶ 演示胜局',
+    playWinSub: '最短获胜流程 · 种子 8',
+    playLose: '▶ 演示败局',
+    playLoseSub: '完整规则流程 · 种子 9',
+    stopDemo: '■ 停止演示',
+    langTitle: '语言',
+    roleMonkey: '你是猴子',
+    roleHuman: '你是人类',
+    statusPlay: '进行中',
+    statusWin: '你赢了',
+    statusLose: '你输了',
+    endWinTitle: '你赢了！',
+    endLoseTitle: '你输了！',
+    endClose: '关闭',
+    toastItem: '拾取了 {item}',
+    toastScoreYou: '你得分 +{delta}',
+    toastScoreOther: '{who} 得分 +{delta}',
+    newGameError: '无法开始新游戏：{msg}',
+    output: '输出',
+    turnInfo: '回合 {turn} / {max} · 目标 {target}',
+    you: '你',
+    ai1: 'AI h1',
+    ai2: 'AI h2',
+    roleMonkeyShort: '猴子',
+    roleHumanShort: '人类',
+    ball: '球',
+    heldBy: '{who} 持球',
+    onGround: '在地上',
+    onGroundAt: '在地上，位置 {cell}',
+    currentHolder: '当前持球者',
+    nobody: '无人',
+    backpack: '背包',
+    empty: '空',
+    groundLabel: '地面道具',
+    nothing: '无',
+    at: ' 在 ',
+    turn: '回合',
+    target: '目标',
+    targetPts: '{n} 分',
+    command: '指令',
+    interactive: '交互',
+    newGame: '新游戏',
+    hidePad: '隐藏按钮',
+    showPad: '显示按钮',
+    padToggleTitle: '隐藏方向按钮，使用 WASD / 方向键操控',
+    cmdPlaceholder: '输入指令，例如 move(4,3) / pass(4,5) / use(golden)',
+    run: '执行',
+    hintWait: '本回合什么也不做',
+    hintMove: '移动一格',
+    hintPass: '传出 2 格或传给相邻玩家',
+    hintUseGolden: '金球：+2 分',
+    hintUseFeint: '下一次传球无法被拦截',
+    hintUseBoots: '靴子：直线移动 2 格',
+    hintQuit: '结束本局游戏',
+    hintSuggestFoot: '↑↓ 选择 · Tab 补全 · Enter 执行 · Esc 关闭',
+    splitterTitle: '拖动调整两个面板高度（双击恢复默认）',
+    skip: '跳过',
+    back: '上一步',
+    next: '下一步',
+    done: '完成',
+    logReady: '在下方输入指令并按回车。',
+    logError: '无法连接后端。请在 SWI-Prolog 中运行：?- [web]. ?- start_web.',
+    demoPrefix: '演示：{kind}{seed}',
+    demoSeed: '（种子 {seed}）',
+    demoStopped: '=== 演示已停止，回合 {turn} ===',
+    demoFinished: '=== 演示结束：{status} ===',
+    demoRejected: '> wait   （上一条指令被拒绝）',
+    demoNextSeed: '（种子 {seed} 未获胜，尝试下一个种子）',
+    demoNoWin: '=== 列表中没有种子能产生胜局 ===',
+    demoError: '演示出错：{msg}',
+    themeToLight: '切换到浅色模式',
+    themeToDark: '切换到深色模式',
+    speedTitle: '游戏速度：{speed}×（点击切换 1× / 2× / 4×）',
+    itemGolden: '金球',
+    itemBoots: '靴子',
+    itemFeint: '假动作',
+    helpsHtml: HELPS_ZH,
+    tour: {
+      boardTitle: '棋盘',
+      boardText: '这是 7×7 棋盘。<b>@</b> 是你，<b>M</b> 是 AI 猴子，<b>h</b> 是 AI 人类，<b>o</b> 是地上的球，<b>G / B / F</b> 是地上的道具。虚线环表示当前持球者，金色小点表示角色脚下的球。棋盘现在占据左侧主要空间。',
+      infoTitle: '分数、角色与背包',
+      infoText: '每个座位显示当前角色和分数；下方是持球者、回合数与目标分数，再往下是你的背包和地面上的道具。先到 8 分者获胜，最多 100 回合。',
+      cmdTitle: '指令模式',
+      cmdText: '指令模式每回合输入一条指令：<code>move(R,C)</code>、<code>pass(R,C)</code>、<code>wait</code>、<code>use(golden)</code>、<code>use(feint)</code> 或 <code>use(boots,R,C)</code>。按回车或点击“执行”。随时可用“新游戏”重开。',
+      padTitle: '交互模式',
+      padText: '交互模式用方向按钮代替输入：点击箭头，或按键盘 <b>W A S D</b> / <b>↑ ← ↓ →</b> 移动一格。点击“隐藏按钮”可以收起方向按钮，继续用键盘操作，棋盘会占用多出来的空间。需要传球或使用道具时切回指令模式。',
+      logTitle: '输出日志',
+      logText: '每条指令和游戏回复都会显示在这里，包括 AI 的规划消息、计划复用、过期重规划、拦截与得分。它位于右侧上半区，可独立滚动。',
+      splitTitle: '可拖动分隔条',
+      splitText: '拖动输出面板和玩法说明之间的分隔条，可以拉长一个面板并让另一个相应缩短；双击分隔条（或聚焦后按 ↑ / ↓）恢复 40 / 60 的默认比例。',
+      demoTitle: '演示菜单',
+      demoText: '点击“演示”打开菜单，可选择“演示胜局”（种子 8 的最短获胜流程）或“演示败局”（种子 9 的完整规则流程），运行中可随时停止。按钮演示不会写入 transcript.txt。',
+      helpsTitle: '玩法说明',
+      helpsText: '输出面板下方是完整的参考面板：所有指令、计分规则、符号图例和道具说明，可独立滚动。',
+      themeTitle: '浅色与深色主题',
+      themeText: '主题按钮在深色与浅色之间切换。首次打开跟随系统设置，手动切换后会记住你的选择。',
+      langTitle: '语言切换',
+      langText: '语言按钮可在 English 与中文之间切换，界面文字、玩法说明和本导览都会立即更新；游戏日志仍由 Prolog 后端以英文输出。'
+    }
+  }
+};
+
+function t(key, vars) {
+  const dict = I18N[currentLang] || I18N.en;
+  let s = dict[key] ?? I18N.en[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+  return s;
+}
+function tt(key) { return (I18N[currentLang] || I18N.en).tour[key] ?? I18N.en.tour[key] ?? key; }
+function itemName(k) { return t(ITEM_NAME_KEY[k] || k); }
+
+/* ------------------------------------------------------------------ theme */
+const THEME_KEY = 'mitm-theme';
+const SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"></path></svg>';
+const MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.2 8.2 0 1 0 10.5 10.5z"></path></svg>';
+
+function updateThemeBtn(tm) {
+  const label = tm === 'dark' ? t('themeToLight') : t('themeToDark');
+  themeBtn.innerHTML = tm === 'dark' ? SUN_SVG : MOON_SVG;
+  themeBtn.title = label;
+  themeBtn.setAttribute('aria-label', label);
+}
+let themeAnimTimer = null, themeSpinTimer = null;
+function applyTheme(t, animate) {
+  const root = document.documentElement;
+  if (animate && root.dataset.theme !== t) {
+    // cross-fade every surface for the duration of the switch only
+    root.classList.add('theme-anim');
+    clearTimeout(themeAnimTimer);
+    themeAnimTimer = setTimeout(() => root.classList.remove('theme-anim'), 430);
+    // spin the sun/moon icon in as it is swapped
+    themeBtn.classList.remove('spin');
+    void themeBtn.offsetWidth;
+    themeBtn.classList.add('spin');
+    clearTimeout(themeSpinTimer);
+    themeSpinTimer = setTimeout(() => themeBtn.classList.remove('spin'), 420);
+  }
+  root.dataset.theme = t;
+  updateThemeBtn(t);
+}
+function systemTheme() {
+  return (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+}
+(function initTheme() {
+  const q = new URLSearchParams(location.search).get('theme');
+  if (q === 'light' || q === 'dark') { applyTheme(q); return; }   // preview override, not persisted
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+  applyTheme(saved === 'light' || saved === 'dark' ? saved : systemTheme());
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onChange = e => {
+      let s = null;
+      try { s = localStorage.getItem(THEME_KEY); } catch (err) {}
+      if (!s) applyTheme(e.matches ? 'light' : 'dark', true);
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+})();
+themeBtn.onclick = () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  applyTheme(next, true);
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+};
+
+/* ------------------------------------------------------------ game speed
+   Balatro-style single button: click to cycle 1x -> 2x -> 4x. The speed
+   divides the demo's typing / hold delays and (via --anim) the toast
+   animations. The win/lose modal keeps its full entrance animation. */
+const SPEED_KEY = 'mitm-speed';
+const SPEEDS = [1, 2, 4];
+let speed = 1;
+function updateSpeedBtn() {
+  const btn = document.getElementById('speedBtn');
+  const lbl = document.getElementById('speedLabel');
+  if (lbl) lbl.textContent = speed + '×';
+  if (!btn) return;
+  const label = t('speedTitle', { speed });
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  btn.classList.toggle('fast', speed > 1);
+}
+function applySpeed(v) {
+  speed = SPEEDS.includes(+v) ? +v : 1;
+  document.documentElement.dataset.speed = String(speed);
+  updateSpeedBtn();
+}
+(function initSpeed() {
+  const q = new URLSearchParams(location.search).get('speed');
+  if (q !== null) { applySpeed(+q); return; }              // preview override, not persisted
+  let saved = null;
+  try { saved = localStorage.getItem(SPEED_KEY); } catch (e) {}
+  applySpeed(saved ? +saved : 1);
+})();
+document.getElementById('speedBtn').onclick = () => {
+  const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+  applySpeed(next);
+  try { localStorage.setItem(SPEED_KEY, String(speed)); } catch (e) {}
+  const btn = document.getElementById('speedBtn');
+  btn.classList.remove('bump');
+  void btn.offsetWidth;
+  btn.classList.add('bump');
+};
+
+/* ---------------------------------------------------------------- language */
+const LANG_KEY = 'mitm-lang';
+
+function updateLangBtn() {
+  const lbl = document.getElementById('langLabel');
+  if (lbl) lbl.textContent = currentLang === 'zh' ? '中文' : 'EN';
+  document.querySelectorAll('#langMenu .menu-item').forEach(b => {
+    const on = b.dataset.lang === currentLang;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+}
+
+function applyLang(lang) {
+  currentLang = lang === 'zh' ? 'zh' : 'en';
+  document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  if (helpsBody) helpsBody.innerHTML = t('helpsHtml');
+  updateThemeBtn(document.documentElement.dataset.theme || 'dark');
+  updateDemoBtn();
+  updateLangBtn();
+  updateSpeedBtn();
+  updatePadToggle();
+  if (logEl && (logEl.textContent === 'Connecting…' || logEl.textContent === I18N.en.logReady || logEl.textContent === I18N.zh.logReady))
+    logEl.textContent = t('logReady');
+  if (lastState) render(lastState);
+  if (suggestOpen) updateSuggestions();
+  if (tourOpen) showTourStep(tourIdx);
+}
+
+function initLang() {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'zh' || q === 'en') { applyLang(q); return; }   // preview override, not persisted
+  let saved = null;
+  try { saved = localStorage.getItem(LANG_KEY); } catch (e) {}
+  if (saved === 'zh' || saved === 'en') { applyLang(saved); return; }
+  const sys = (navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  applyLang(sys);
+}
+
+/* Fade the page out, swap every string, fade back in. The two nested
+   requestAnimationFrame calls make sure the transparent frame is painted
+   before the page fades back, so the swap itself is never visible. */
+let langSwitching = false;
+function switchLang(lang) {
+  closeMenus();
+  if (lang === currentLang || langSwitching) return;
+  langSwitching = true;
+  document.body.classList.add('lang-out');
+  setTimeout(() => {
+    applyLang(lang);
+    try { localStorage.setItem(LANG_KEY, currentLang); } catch (e) {}
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.body.classList.remove('lang-out');
+      setTimeout(() => { langSwitching = false; }, 220);
+    }));
+  }, 170);
+}
+
+/* -------------------------------------------------------------- popup menus */
+function closeMenus() {
+  [demoMenu, langMenu].forEach(m => { if (m) m.hidden = true; });
+  [demoBtn, langBtn].forEach(b => { if (b) b.setAttribute('aria-expanded', 'false'); });
+}
+function toggleMenu(btn, menu) {
+  const willOpen = menu.hidden;
+  closeMenus();
+  menu.hidden = !willOpen;
+  btn.setAttribute('aria-expanded', String(willOpen));
+}
+if (demoBtn) demoBtn.onclick = e => { e.stopPropagation(); toggleMenu(demoBtn, demoMenu); };
+if (langBtn) langBtn.onclick = e => { e.stopPropagation(); toggleMenu(langBtn, langMenu); };
+document.addEventListener('click', e => {
+  if (!e.target.closest('.menu-wrap')) closeMenus();
+});
+document.querySelectorAll('#langMenu .menu-item').forEach(b => {
+  b.onclick = () => { switchLang(b.dataset.lang); };
+});
+
+/* ---------------------------------------------------------- splitter drag */
+const SPLIT_KEY = 'mitm-split';
+const DEFAULT_SPLIT = 0.40;
+let splitRatio = (() => {
+  const q = new URLSearchParams(location.search).get('split');
+  const raw = q !== null ? q : (() => { try { return localStorage.getItem(SPLIT_KEY); } catch (e) { return null; } })();
+  const v = parseFloat(raw);
+  return (v >= 0.18 && v <= 0.82) ? v : DEFAULT_SPLIT;
+})();
+function applySplit() {
+  if (sideEl) sideEl.style.setProperty('--out-h', (splitRatio * 100).toFixed(1) + '%');
+  if (splitterEl) splitterEl.setAttribute('aria-valuenow', String(Math.round(splitRatio * 100)));
+}
+function setSplit(r, persist) {
+  splitRatio = Math.min(0.82, Math.max(0.18, r));
+  applySplit();
+  if (persist) { try { localStorage.setItem(SPLIT_KEY, splitRatio.toFixed(3)); } catch (e) {} }
+}
+if (splitterEl && sideEl) {
+  applySplit();
+  splitterEl.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    try { splitterEl.setPointerCapture(e.pointerId); } catch (err) {}
+    splitterEl.classList.add('dragging');
+    document.body.classList.add('resizing');
+  });
+  splitterEl.addEventListener('pointermove', e => {
+    if (!splitterEl.classList.contains('dragging')) return;
+    const r = sideEl.getBoundingClientRect();
+    setSplit((e.clientY - r.top) / r.height, false);
+  });
+  const endDrag = e => {
+    if (!splitterEl.classList.contains('dragging')) return;
+    splitterEl.classList.remove('dragging');
+    document.body.classList.remove('resizing');
+    try { splitterEl.releasePointerCapture(e.pointerId); } catch (err) {}
+    try { localStorage.setItem(SPLIT_KEY, splitRatio.toFixed(3)); } catch (err) {}
+  };
+  splitterEl.addEventListener('pointerup', endDrag);
+  splitterEl.addEventListener('pointercancel', endDrag);
+  splitterEl.addEventListener('dblclick', () => setSplit(DEFAULT_SPLIT, true));
+  splitterEl.addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp') { e.preventDefault(); setSplit(splitRatio - 0.03, true); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setSplit(splitRatio + 0.03, true); }
+  });
+}
+
+/* --------------------------------------------------------------- board fit */
+let lastBoardSize = 0;
+function fitBoard() {
+  if (!boardboxEl || !grid) return;
+  const cs = getComputedStyle(boardboxEl);
+  const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const bw = boardboxEl.clientWidth - padX;
+  const narrow = window.matchMedia('(max-width:1020px)').matches;
+  let size;
+  if (narrow) {
+    size = Math.min(bw, 560, window.innerHeight * 0.62);
+  } else {
+    const bh = boardboxEl.clientHeight - padY;
+    size = Math.min(bh, bw - 16 - 244);       // leave room for the compact side info panel
+  }
+  size = Math.max(210, Math.floor(size));
+  if (size === lastBoardSize) return;
+  lastBoardSize = size;
+  grid.style.width = size + 'px';
+  grid.style.height = size + 'px';
+  document.documentElement.style.setProperty('--bs', size + 'px');
+}
+if (window.ResizeObserver) new ResizeObserver(fitBoard).observe(boardboxEl);
+window.addEventListener('resize', fitBoard);
+
+/* -------------------------------------------------------------- board DOM */
+const cells = [];
+for (let r = 1; r <= 7; r++) {
+  for (let c = 1; c <= 7; c++) {
+    const d = document.createElement('div');
+    d.className = 'cell';
+    d.innerHTML = `<span class="coord">${r}-${c}</span><span class="g"></span><span class="bp"></span>`;
+    grid.appendChild(d);
+    cells.push(d);
+  }
+}
+
+function parseGround(list) {            // ["boots@5-6", ...] -> {"5-6": "boots"}
+  const map = {};
+  (list || []).forEach(s => {
+    const i = s.indexOf('@');
+    if (i > 0) map[s.slice(i + 1)] = s.slice(0, i);
+  });
+  return map;
+}
+
+function idx(r, c) { return r * 7 + c; }
+
+function render(s) {
+  lastState = s;
+  const youIsMonkey = s.roles.you === 'monkey';
+  const ground = parseGround(s.ground);
+  const holderIdx = s.holder ? holderCell(s) : -1;
+  const ballCell = s.ball_at || '';         // "4-4" when the ball lies on a cell
+
+  let i = 0;
+  for (let r = 0; r < 7; r++) {
+    for (let c = 0; c < 7; c++, i++) {
+      const ch = s.board[r][c];
+      const key = `${r + 1}-${c + 1}`;
+      const el = cells[i];
+      let cls = 'cell';
+      let txt = '';
+      let itemCls = '';
+
+      if (ch === '@') { cls += ' you' + (youIsMonkey ? ' mk' : ''); txt = '@'; }
+      else if (ch === 'M') { cls += ' monkey'; txt = 'M'; }
+      else if (ch === 'h') { cls += ' human'; txt = 'h'; }
+      else if (ch === 'o') { cls += ' ball'; txt = 'o'; }
+      else if (ch === 'g') { cls += ' item'; }
+
+      if (ground[key]) {
+        const item = ground[key];
+        txt = ITEM_GLYPH[item] || '?';
+        itemCls = ITEM_CLASS[item] || '';
+        cls += ' item' + (itemCls ? ' ' + itemCls : '');
+      }
+      if (i === holderIdx) cls += ' hold';
+
+      const g = el.querySelector('.g');
+      g.className = 'g' + (itemCls ? ' g-item' : '');
+      g.textContent = txt;
+
+      // a small gold dot marks where the ball is, even if a character stands on it
+      const bp = el.querySelector('.bp');
+      if (bp) bp.className = (ballCell === key && ch !== 'o') ? 'bp ballpin' : 'bp';
+      el.className = cls;
+    }
+  }
+
+  const roleName = r => r === 'monkey' ? t('roleMonkeyShort') : t('roleHumanShort');
+  const card = (who, label, extra) => `
+    <div class="stat ${extra} ${s.roles[who] === 'monkey' ? 'is-mk' : ''}">
+      <span class="role ${s.roles[who] === 'monkey' ? 'monkey' : 'human'}">${roleName(s.roles[who])}</span>
+      <span class="nm">${label}</span>
+      <b>${s.scores[who]}</b>
+    </div>`;
+  statsEl.innerHTML = card('you', t('you'), 'me') + card('h1', t('ai1'), '') + card('h2', t('ai2'), 'mk')
+    + `<div class="stat wide">
+         <div class="lead">
+           <span class="nm">${t('ball')}</span>
+           <b style="font-size:14px">${s.holder ? t('heldBy', { who: s.holder }) : t('onGround')}</b>
+         </div>
+         <div class="rt">
+           <span class="nm">${t('currentHolder')}</span>
+           <span class="who">${s.holder || t('nobody')}</span>
+         </div>
+       </div>`;
+
+  const inv = s.inv.length
+    ? s.inv.map(x => `<span class="chip">${fmtItem(x)}</span>`).join('')
+    : `<span class="chip muted">${t('empty')}</span>`;
+  const gnd = s.ground.length
+    ? s.ground.map(g => { const [it, cell] = g.split('@'); return `${itemName(it)}${t('at')}${cell}`; }).join(', ')
+    : t('nothing');
+  bagEl.innerHTML = `<span class="muted">${t('backpack')}</span>${inv}
+    <span class="muted" style="margin-left:8px">${t('groundLabel')}</span><span class="chip">${gnd}</span>`;
+
+  const ballTxt = s.holder ? t('heldBy', { who: s.holder }) : (s.ball_at ? t('onGroundAt', { cell: s.ball_at }) : '—');
+  detailEl.innerHTML = `
+    <span>${t('ball')}</span><b>${ballTxt}</b>
+    <span>${t('turn')}</span><b>${s.turn} / ${s.max_turn}</b>
+    <span>${t('target')}</span><b>${t('targetPts', { n: s.target })}</b>`;
+
+  turnEl.textContent = t('turnInfo', { turn: s.turn, max: s.max_turn, target: s.target });
+  syncPadDisabled();
+  notifyChanges(s);
+  syncEndModal(s);
+}
+function syncPadDisabled() {
+  const s = lastState;
+  const off = demoBusy || actionBusy || !s || s.status !== 'playing';
+  document.querySelectorAll('.padbtn').forEach(b => { b.disabled = off; });
+}
+
+/* ------------------------------------------------------- event toasts
+   Lightweight messages for two in-game events: the player picking up an item
+   and anybody scoring. Both are derived by diffing the previous state with the
+   new one, so every input path (command, interactive pad, demo) is covered. */
+let toastPrev = null;
+const toastWrapEl = document.getElementById('toastWrap');
+function invCounts(list) {
+  const m = {};
+  (list || []).forEach(x => {
+    const str = String(x);
+    const i = str.indexOf('(');
+    const k = i > 0 ? str.slice(0, i) : str;
+    m[k] = (m[k] || 0) + 1;
+  });
+  return m;
+}
+function showToast(kind, cls, icon, text, ms) {
+  if (!toastWrapEl) return;
+  while (toastWrapEl.children.length >= 3) toastWrapEl.firstChild.remove();
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind + (cls ? ' ' + cls : '');
+  const ic = document.createElement('span');
+  ic.className = 't-ic';
+  ic.textContent = icon;
+  const tx = document.createElement('span');
+  tx.className = 't-tx';
+  tx.textContent = text;
+  el.append(ic, tx);
+  toastWrapEl.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('leaving');
+    setTimeout(() => el.remove(), Math.max(80, Math.round(280 / speed)));
+  }, ms || Math.max(1000, Math.round(2400 / speed)));
+}
+function notifyChanges(s) {
+  const prev = toastPrev;
+  toastPrev = s;
+  if (!prev || prev === s) return;                  // first paint, or a re-render (language switch)
+  if (s.turn < prev.turn) return;                    // a new game started
+  if (prev.status !== 'playing' && s.status === 'playing') return;
+  const who = k => k === 'you' ? t('you') : (k === 'h1' ? t('ai1') : t('ai2'));
+  // 1) the player's backpack gained an item -> picked up from the floor
+  const before = invCounts(prev.inv), after = invCounts(s.inv);
+  Object.keys(after).forEach(k => {
+    const gain = after[k] - (before[k] || 0);
+    if (gain > 0) {
+      showToast('item', k, ITEM_GLYPH[k] || '?',
+        t('toastItem', { item: itemName(k) }) + (gain > 1 ? ' ×' + gain : ''));
+    }
+  });
+  // 2) somebody scored; skip the final point because the end modal takes over
+  if (s.status === 'playing') {
+    ['you', 'h1', 'h2'].forEach(k => {
+      const d = (s.scores[k] || 0) - ((prev.scores && prev.scores[k]) || 0);
+      if (d > 0) {
+        showToast('score', k === 'you' ? 'you' : '', '+' + d,
+          t(k === 'you' ? 'toastScoreYou' : 'toastScoreOther', { who: who(k), delta: d }));
+      }
+    });
+  }
+}
+
+/* ------------------------------------------------------- game over modal */
+function endKey(s) { return `${s.status}|${s.turn}|${s.scores.you}|${s.scores.h1}|${s.scores.h2}`; }
+function renderEndModal(s) {
+  const overlay = document.getElementById('endOverlay');
+  if (!overlay) return;
+  const win = s.status === 'win';
+  const badge = document.getElementById('endBadge');
+  const title = document.getElementById('endTitle');
+  badge.className = 'end-badge ' + (win ? 'win' : 'lose');
+  badge.textContent = win ? '✓' : '✕';
+  title.className = win ? 'win' : 'lose';
+  title.textContent = win ? t('endWinTitle') : t('endLoseTitle');
+}
+function syncEndModal(s) {
+  const overlay = document.getElementById('endOverlay');
+  if (!overlay) return;
+  if (!s || s.status === 'playing') {
+    endDismissedKey = null;
+    overlay.hidden = true;
+    return;
+  }
+  const key = endKey(s);
+  if (key === endDismissedKey) { overlay.hidden = true; return; }
+  renderEndModal(s);
+  overlay.hidden = false;
+}
+document.getElementById('endClose').onclick = () => {
+  if (lastState) endDismissedKey = endKey(lastState);
+  document.getElementById('endOverlay').hidden = true;
+};
+document.getElementById('endNew').onclick = () => { startNewGame(); };
+
+function fmtItem(x) {                       // "golden(5)" -> "golden 5"
+  const m = /^(\w+)\((\d+)\)$/.exec(x);
+  if (!m) return x;
+  return `${itemName(m[1])} <b>${m[2]}</b>`;
+}
+
+function holderCell(s) {
+  const who = s.holder;
+  let code = who === 'you' ? '@' : (s.roles[who] === 'monkey' ? 'M' : 'h');
+  for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++)
+    if (s.board[r][c] === code) return idx(r, c);
+  return -1;
+}
+
+function appendLog(text) {
+  logEl.textContent += (logEl.textContent ? '\n' : '') + text;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+async function api(path, body) {
+  const opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body) } : {};
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+/* ------------------------------------------------- step-by-step redraw
+   /api/cmd also returns `steps`: the state right after the player acted, then
+   after h1, then after h2 (the backend settles a turn in that order). Replaying
+   them with a short beat makes the board change one character at a time; the
+   final `state` is drawn last. A step that changes nothing gets a shorter beat. */
+const STEP_MS = 500;
+function stateSig(s) {
+  return [s.board.join('/'), s.roles.you, s.roles.h1, s.roles.h2, s.holder, s.ball_at,
+          s.scores.you, s.scores.h1, s.scores.h2, s.inv.join(','), s.ground.join(',')].join('|');
+}
+async function playSteps(d) {
+  const steps = Array.isArray(d.steps) ? d.steps : [];
+  if (!steps.length) { render(d.state); return; }
+  let prevSig = lastState ? stateSig(lastState) : '';
+  for (const st of steps) {
+    if (demoBusy && demoAbort) break;
+    const sig = stateSig(st);
+    render(st);
+    const base = sig !== prevSig ? STEP_MS : 200;
+    await sleep(Math.max(50, Math.round(base / speed)));
+    prevSig = sig;
+  }
+  render(d.state);
+}
+
+/* --------------------------------------------------------------- commands */
+async function submitCmd(text) {
+  if (actionBusy) return;
+  actionBusy = true;
+  syncPadDisabled();
+  appendLog('> ' + text);
+  try {
+    const d = await api('/api/cmd', { cmd: text });
+    await playSteps(d);
+    if (d.log) appendLog(d.log.trim());
+  } catch (e) {
+    appendLog('Error: ' + e.message);
+  } finally {
+    actionBusy = false;
+    syncPadDisabled();
+  }
+}
+
+async function send() {
+  const text = cmdEl.value.trim();
+  if (!text) return;
+  hideSuggest();
+  cmdEl.value = '';
+  await submitCmd(text);
+}
+
+document.getElementById('send').onclick = send;
+
+/* ------------------------------------------------------- command autocomplete
+   Plain method hints only: the command templates filtered by prefix, no
+   state-specific coordinates. */
+const COMMAND_TEMPLATES = [
+  ['wait', 'hintWait'],
+  ['move(R,C)', 'hintMove'],
+  ['pass(R,C)', 'hintPass'],
+  ['use(golden)', 'hintUseGolden'],
+  ['use(feint)', 'hintUseFeint'],
+  ['use(boots,R,C)', 'hintUseBoots'],
+  ['quit', 'hintQuit']
+];
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+}
+
+function buildSuggestions() {
+  const q = cmdEl.value.trim().toLowerCase();
+  return COMMAND_TEMPLATES
+    .filter(([text]) => text.toLowerCase().startsWith(q))
+    .map(([text, key]) => ({ text, hint: t(key) }));
+}
+
+function updateSuggestions() {
+  if (!cmdSuggest || demoBusy || tourOpen) return;
+  suggestItems = buildSuggestions();
+  suggestIdx = -1;
+  if (!suggestItems.length) { hideSuggest(); return; }
+  suggestOpen = true;
+  cmdSuggest.hidden = false;
+  cmdEl.setAttribute('aria-expanded', 'true');
+  cmdSuggest.innerHTML = suggestItems.map((it, i) =>
+    `<button class="suggest-item" type="button" role="option" data-i="${i}" tabindex="-1">` +
+    `<span class="sug-cmd">${escapeHtml(it.text)}</span>` +
+    `<span class="sug-hint">${escapeHtml(it.hint)}</span></button>`).join('') +
+    `<div class="suggest-foot">${escapeHtml(t('hintSuggestFoot'))}</div>`;
+}
+
+function hideSuggest() {
+  suggestOpen = false;
+  suggestIdx = -1;
+  if (cmdSuggest) cmdSuggest.hidden = true;
+  if (cmdEl) cmdEl.setAttribute('aria-expanded', 'false');
+}
+
+function highlightSuggest(i) {
+  const btns = cmdSuggest.querySelectorAll('.suggest-item');
+  if (!btns.length) return;
+  suggestIdx = (i + btns.length) % btns.length;
+  btns.forEach((b, k) => b.classList.toggle('active', k === suggestIdx));
+  btns[suggestIdx].scrollIntoView({ block: 'nearest' });
+}
+
+function acceptSuggest(i) {
+  const idx = (typeof i === 'number') ? i : (suggestIdx >= 0 ? suggestIdx : 0);
+  const it = suggestItems[idx];
+  if (!it) return;
+  cmdEl.value = it.text;
+  hideSuggest();
+  cmdEl.focus();
+  const placeholder = it.text.indexOf('R');
+  const pos = placeholder >= 0 ? placeholder : it.text.length;
+  try { cmdEl.setSelectionRange(pos, pos); } catch (e) {}
+}
+
+cmdEl.addEventListener('focus', () => { if (!demoBusy && !tourOpen) updateSuggestions(); });
+cmdEl.addEventListener('input', () => { if (!demoBusy) updateSuggestions(); });
+cmdEl.addEventListener('click', () => { if (!suggestOpen && !demoBusy && !tourOpen) updateSuggestions(); });
+cmdEl.addEventListener('keydown', e => {
+  if (suggestOpen) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); highlightSuggest(suggestIdx + 1); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); highlightSuggest(suggestIdx - 1); return; }
+    if (e.key === 'Tab') { e.preventDefault(); acceptSuggest(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); hideSuggest(); return; }
+    if (e.key === 'Enter' && suggestIdx >= 0) { e.preventDefault(); acceptSuggest(suggestIdx); return; }
+  }
+  if (e.key === 'Enter') send();
+});
+cmdSuggest.addEventListener('mousedown', e => e.preventDefault());   // keep focus in the input
+cmdSuggest.addEventListener('click', e => {
+  const btn = e.target.closest('.suggest-item');
+  if (!btn) return;
+  acceptSuggest(+btn.dataset.i);
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.cmd-field')) hideSuggest();
+});
+
+async function startNewGame() {
+  if (demoBusy) return;
+  logEl.textContent = '';
+  try {
+    const d = await api('/api/new', {});
+    endDismissedKey = null;
+    render(d.state);
+    appendLog(d.log.trim());
+  } catch (e) { appendLog(t('newGameError', { msg: e.message })); }
+}
+document.getElementById('newgame').onclick = startNewGame;
+
+/* ------------------------------------------------------- interactive mode */
+const DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
+
+function updatePadToggle() {
+  if (!padToggle) return;
+  padToggle.hidden = mode !== 'interactive';
+  padToggle.textContent = t(padHidden ? 'showPad' : 'hidePad');
+  padToggle.title = t('padToggleTitle');
+  padToggle.setAttribute('aria-pressed', padHidden ? 'true' : 'false');
+}
+function applyPadVisibility() {
+  if (padEl) padEl.hidden = padHidden;
+  if (paneInteractive) {
+    paneInteractive.hidden = mode !== 'interactive' || padHidden;
+    paneInteractive.classList.toggle('pad-off', padHidden);
+  }
+  updatePadToggle();
+}
+if (padToggle) padToggle.onclick = () => {
+  padHidden = !padHidden;
+  try { localStorage.setItem(PAD_KEY, padHidden ? '1' : '0'); } catch (e) {}
+  applyPadVisibility();
+  fitBoard();
+};
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    const on = b.dataset.mode === m;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  paneCommand.hidden = m !== 'command';
+  paneInteractive.hidden = m !== 'interactive';
+  if (m === 'interactive' && document.activeElement === cmdEl) cmdEl.blur();
+  if (m !== 'command') hideSuggest();
+  applyPadVisibility();
+}
+modeSwitch.addEventListener('click', e => {
+  const btn = e.target.closest('.mode-btn');
+  if (!btn || btn.disabled) return;
+  setMode(btn.dataset.mode);
+});
+
+const padFlashTimers = {};
+function flashPad(dir) {
+  const btn = document.querySelector(`.padbtn[data-dir="${dir}"]`);
+  if (!btn || btn.disabled) return;
+  btn.classList.remove('pressed');
+  void btn.offsetWidth;                       // restart the transition even on rapid presses
+  btn.classList.add('pressed');
+  clearTimeout(padFlashTimers[dir]);
+  padFlashTimers[dir] = setTimeout(() => btn.classList.remove('pressed'), 150);
+}
+
+function interactiveMove(dir) {
+  if (mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
+  const s = lastState;
+  if (!s || s.status !== 'playing') return;
+  const p = toCell(s.pos.you);
+  if (!p) return;
+  const d = DIRS[dir];
+  if (!d) return;
+  const nr = p[0] + d[0], nc = p[1] + d[1];
+  if (nr < 1 || nr > 7 || nc < 1 || nc > 7) return;   // off the board: ignore
+  submitCmd(`move(${nr},${nc})`);
+}
+
+document.getElementById('pad').addEventListener('click', e => {
+  const btn = e.target.closest('.padbtn');
+  if (!btn || btn.disabled) return;
+  flashPad(btn.dataset.dir);
+  interactiveMove(btn.dataset.dir);
+});
+
+const KEYMAP = { w: 'up', a: 'left', s: 'down', d: 'right',
+                 arrowup: 'up', arrowleft: 'left', arrowdown: 'down', arrowright: 'right' };
+document.addEventListener('keydown', e => {
+  if (tourOpen) { if (e.key === 'Escape') endTour(); return; }
+  if (e.key === 'Escape') { closeMenus(); return; }
+  if (mode !== 'interactive' || demoBusy) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target && e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  const dir = KEYMAP[e.key.toLowerCase()];
+  if (!dir) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  flashPad(dir);
+  interactiveMove(dir);
+});
+
+/* --------------------------------------------------------------- load game */
+initLang();
+applyPadVisibility();
+fitBoard();
+(async () => {
+  try {
+    // reading the current state only - a refresh must not restart the game
+    const s = await api('/api/state');
+    render(s);
+    if (logEl.textContent.trim() === 'Connecting…')
+      logEl.textContent = t('logReady');
+  } catch (e) {
+    logEl.textContent = t('logError');
+  }
+})();
+
+/* -------------------------------------------------------------- demo driver
+   Two ways in:
+     - the buttons in the header / demo strip (record is OFF: transcript.txt is kept)
+     - ?demo=win|lose|full[&seed=N][&hold=300]  (record is ON: writes transcript.txt)
+   Types every command into the input box, waits `hold` ms, then submits it. */
+function updateDemoBtn() {
+  if (!demoBtn) return;
+  demoBtn.innerHTML = demoBusy
+    ? `<span class="demo-ico running">●</span> ${t('demoRunning')} <span class="caret">▾</span>`
+    : `<span class="demo-ico">▶</span> ${t('demo')} <span class="caret">▾</span>`;
+  demoBtn.classList.toggle('running', demoBusy);
+}
+function setDemoBusy(on) {
+  demoBusy = on;
+  if (on) { demoAbort = false; hideSuggest(); }
+  document.getElementById('demowin').disabled = on;
+  document.getElementById('demolose').disabled = on;
+  document.getElementById('demostop').disabled = !on;
+  document.getElementById('newgame').disabled = on;
+  document.getElementById('modeCmd').disabled = on;
+  document.getElementById('modePad').disabled = on;
+  if (padToggle) padToggle.disabled = on;
+  const endNewBtn = document.getElementById('endNew');
+  if (endNewBtn) endNewBtn.disabled = on;
+  document.querySelectorAll('.padbtn').forEach(b => {
+    b.disabled = on || !lastState || lastState.status !== 'playing';
+  });
+  cmdEl.disabled = on;
+  document.getElementById('send').disabled = on;
+  updateDemoBtn();
+}
+
+const DEMO = new URLSearchParams(location.search).get('demo');
+if (DEMO) setTimeout(async () => {
+  setDemoBusy(true);
+  try { await runDemo(DEMO, { record: true }); } finally { setDemoBusy(false); }
+}, 600);
+
+const sleep = ms => ms > 0 ? new Promise(r => setTimeout(r, ms)) : Promise.resolve();
+const toCell = str => str ? str.split('-').map(Number) : null;
+const onBoard = p => p && p[0] >= 1 && p[0] <= 7 && p[1] >= 1 && p[1] <= 7;
+const manh = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+const charAt = (s, p) => s.board[p[0] - 1][p[1] - 1];
+const vacant = (s, p) => { const c = charAt(s, p); return c !== '@' && c !== 'M' && c !== 'h'; };
+const around4 = p => [[-1, 0], [1, 0], [0, -1], [0, 1]]
+  .map(([dr, dc]) => [p[0] + dr, p[1] + dc]).filter(onBoard);
+// Only humans can receive a pass. Roles swap during play, so this must be
+// recomputed from the live state: after an interception the old AI human is
+// the monkey and must not be used as a receiver.
+const others = s => ['h1', 'h2']
+  .filter(k => s.roles[k] === 'human')
+  .map(k => toCell(s.pos[k])).filter(Boolean);
+const monkeyCell = s => {
+  const k = ['you', 'h1', 'h2'].find(x => s.roles[x] === 'monkey');
+  return toCell(s.pos[k]);
+};
+
+function stepToward(s, from, target) {
+  let best = null, bestD = manh(from, target);
+  for (const q of around4(from)) {
+    if (!vacant(s, q)) continue;
+    const d = manh(q, target);
+    if (d < bestD) { bestD = d; best = q; }
+  }
+  if (best) return best;
+  for (const q of around4(from)) if (vacant(s, q)) return q;   // never stand still
+  return null;
+}
+
+function passOptions(s, you) {
+  const mp = monkeyCell(s);
+  const out = [];
+  for (const h of others(s)) {
+    const dr = h[0] - you[0], dc = h[1] - you[1];
+    if (Math.max(Math.abs(dr), Math.abs(dc)) === 1) {           // hand-off, cannot be intercepted
+      out.push({ to: h, safe: true });
+      continue;
+    }
+    const isTwo = (Math.abs(dr) === 2 || dr === 0) && (Math.abs(dc) === 2 || dc === 0) && !(dr === 0 && dc === 0);
+    if (!isTwo) continue;
+    const mid = [(you[0] + h[0]) / 2, (you[1] + h[1]) / 2];
+    const blocked = mp && ((mp[0] === mid[0] && mp[1] === mid[1]) || (mp[0] === h[0] && mp[1] === h[1]));
+    out.push({ to: h, safe: !blocked });
+  }
+  return out.sort((a, b) => (b.safe ? 1 : 0) - (a.safe ? 1 : 0));
+}
+
+function decideWin(s) {
+  const you = toCell(s.pos.you);
+
+  // The monkey cannot throw: its only route is to stand on a passing line and
+  // intercept, which is why `wait` exists.
+  if (s.roles.you === 'monkey') {
+    // Chase the ball. Camping on the midpoint looks clever but shuts the game
+    // down: the planner sees the block and simply stops throwing.
+    const tgt = s.ball_at ? toCell(s.ball_at) : toCell(s.pos[s.holder]);
+    const st = tgt ? stepToward(s, you, tgt) : null;
+    return st ? `move(${st[0]},${st[1]})` : 'wait';
+  }
+
+  if (s.holder === 'you') {
+    const opts = passOptions(s, you);
+    if (opts.length) return `pass(${opts[0].to[0]},${opts[0].to[1]})`;
+    const hs = others(s).sort((a, b) => manh(you, a) - manh(you, b));
+    const step = hs.length ? stepToward(s, you, hs[0]) : null;
+    return step ? `move(${step[0]},${step[1]})` : 'wait';
+  }
+  const target = s.ball_at ? toCell(s.ball_at) : toCell(s.pos[s.holder]);
+  const step = stepToward(s, you, target);
+  return step ? `move(${step[0]},${step[1]})` : 'wait';
+}
+
+function decideLose(s) {                     // loiter in a corner, never touch the ball
+  const you = toCell(s.pos.you);
+  if (you[0] === 1 && you[1] === 1) return 'move(1,2)';
+  if (you[0] === 1 && you[1] === 2) return 'move(1,1)';
+  const step = stepToward(s, you, [1, 1]);
+  return step ? `move(${step[0]},${step[1]})` : null;
+}
+
+/* ------------------------------------------------------------- full script
+   One game that touches every rule instead of racing to 8 points: picks items
+   up off the floor, uses all three kinds, completes passes, deliberately gets
+   intercepted once in a while (so the role swap shows), and collects a loose
+   ball. Winning is explicitly not a goal here. */
+let fullState = null;
+function resetFull() {
+  fullState = { feintArmed: false, passes: 0, sentRisky: 0,
+                used: { golden: false, feint: false, boots: false, loose: false } };
+}
+
+const bagOf = s => s.inv.map(x => x.replace(/\(\d+\)$/, ''));
+const DIRS4 = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+// Empty squares two cells away that a throw can reach without passing the
+// interception zone. A ball thrown there lies on the grid until somebody
+// steps on it, which is the only way the "pick up a loose ball" rule shows.
+function emptyPassTargets(s, you) {
+  const mp = monkeyCell(s);
+  const out = [];
+  for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1],
+                          [-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+    const mid = [you[0] + dr, you[1] + dc];
+    const dst = [you[0] + 2 * dr, you[1] + 2 * dc];
+    if (!onBoard(dst) || !onBoard(mid)) continue;
+    if (!vacant(s, dst)) continue;
+    if (mp && (manh(mp, mid) === 0 || manh(mp, dst) === 0)) continue;
+    out.push(dst);
+  }
+  return out;
+}
+
+// Boots move two cells in a straight line (humans only) with a clear middle.
+// `goal` steers the jump; without one it simply runs away from the chaser.
+function bootStep(s, you, goal) {
+  const mp = monkeyCell(s);
+  let best = null, bestGain = -99;
+  for (const [dr, dc] of DIRS4) {
+    const mid = [you[0] + dr, you[1] + dc];
+    const dst = [you[0] + 2 * dr, you[1] + 2 * dc];
+    if (!onBoard(mid) || !onBoard(dst)) continue;
+    if (!vacant(s, mid) || !vacant(s, dst)) continue;
+    const gain = goal ? manh(you, goal) - manh(dst, goal)
+                      : (mp ? manh(you, mp) - manh(dst, mp) : 1);
+    if (gain > bestGain) { bestGain = gain; best = dst; }
+  }
+  return best ? `use(boots,${best[0]},${best[1]})` : null;
+}
+
+function decideFull(s) {
+  if (!fullState) resetFull();
+  const you = toCell(s.pos.you);
+  const bag = bagOf(s);
+  const has = k => bag.includes(k);
+
+  // ---- spend items first. They expire after six turns, so a bag that is
+  // collected but never used demonstrates nothing. All three work whether or
+  // not you are holding the ball, which is why they sit above the holder test.
+  if (has('golden')) { fullState.used.golden = true; return 'use(golden)'; }
+  if (has('feint') && !fullState.feintArmed) {
+    fullState.used.feint = true;
+    fullState.feintArmed = true;          // arms the next throw, whenever it comes
+    return 'use(feint)';
+  }
+  if (has('boots')) {
+    const goal = s.holder === 'you' ? null
+               : (s.ball_at ? toCell(s.ball_at) : toCell(s.pos[s.holder]));
+    const b = bootStep(s, you, goal);
+    if (b) { fullState.used.boots = true; return b; }
+  }
+
+  // ---- collect next, but only the kinds this game has not shown yet. Without
+  // that filter the script turns into an infinite shopping trip: an item spawns
+  // every third turn, so there is always something to walk to.
+  const ground = parseGround(s.ground);
+  const want = Object.keys(ground)
+    .filter(cell => !fullState.used[ground[cell]])
+    .map(toCell).filter(p => manh(you, p) > 0);
+  if (s.inv.length < 2 && want.length && s.turn < 60) {
+    const near = want.sort((a, b) => manh(you, a) - manh(you, b))[0];
+    const st = stepToward(s, you, near);
+    if (st) return `move(${st[0]},${st[1]})`;
+  }
+
+  if (s.holder === 'you') {
+    // While some kind of item has not been shown yet, keep the ball. Handing it
+    // back lets the two AI players trade passes and reach 8 points in ten turns,
+    // which is far too short for a full demonstration. Holding it also stops
+    // them scoring, so the clock works for us.
+    const unshown = ['golden', 'feint', 'boots'].filter(k => !fullState.used[k]);
+    if (unshown.length && s.turn < 45) {
+      const mp = monkeyCell(s);
+      const away = mp ? [8 - mp[0], 8 - mp[1]] : [4, 4];
+      const st = stepToward(s, you, away);
+      return st ? `move(${st[0]},${st[1]})` : 'wait';
+    }
+
+    // Show a throw into empty space plus the pickup that follows it.
+    if (!fullState.used.loose && s.turn > 3) {
+      const em = emptyPassTargets(s, you);
+      if (em.length) {
+        fullState.used.loose = true;
+        fullState.passes++;
+        return `pass(${em[0][0]},${em[0][1]})`;
+      }
+    }
+
+    const opts = passOptions(s, you);
+    if (opts.length) {
+      const risky = opts.filter(o => !o.safe);
+      // Shoot through the monkey when a feint is armed (proves the feint works),
+      // and once more later in the game so the role swap is visible; more than
+      // that turns the demo into a giveaway.
+      const shield = fullState.feintArmed;
+      const wantRisky = risky.length && (shield || (fullState.sentRisky < 1 && s.turn > 10));
+      const pick = wantRisky ? risky[0] : opts[0];
+      if (wantRisky && !shield) fullState.sentRisky++;
+      fullState.feintArmed = false;
+      fullState.passes++;
+      return `pass(${pick.to[0]},${pick.to[1]})`;
+    }
+    const hs = others(s).sort((a, b) => manh(you, a) - manh(you, b));
+    const step = hs.length ? stepToward(s, you, hs[0]) : null;
+    return step ? `move(${step[0]},${step[1]})` : 'wait';
+  }
+
+  // 5. Nothing left to collect: go for the ball. A ball lying on the floor is
+  //    a free point the moment you step on it.
+  const tgt = s.ball_at ? toCell(s.ball_at) : toCell(s.pos[s.holder]);
+  const step = tgt ? stepToward(s, you, tgt) : null;
+  return step ? `move(${step[0]},${step[1]})` : 'wait';
+}
+
+async function typeInto(text, perChar) {
+  cmdEl.value = ''; cmdEl.focus();
+  for (const ch of text) {
+    if (demoAbort) return;
+    cmdEl.value += ch;
+    await sleep(perChar);
+  }
+}
+
+async function runDemo(modeArg, opt) {
+  const q = new URLSearchParams(location.search);
+  const o = opt || {};
+  // Base delays at 1x; the current speed divides them on every turn, so the
+  // header speed button also takes effect in the middle of a running demo.
+  // 1x is deliberately slow: 45ms per typed character, a 0.5s beat before the
+  // command is sent, then playSteps() shows you -> h1 -> h2 one at a time.
+  const baseHold = o.hold ?? +(q.get('hold') ?? 500);
+  const basePc = o.pc ?? +(q.get('pc') ?? 45);
+  const seed = o.seed ?? q.get('seed');
+  const record = o.record !== false;      // opt-out only when a button asked for it
+  if (!tourOpen) setMode('command');      // the demo types into the command box
+  logEl.textContent = '';
+  const body = {};
+  if (record) body.record = true;
+  if (seed) body.seed = +seed;
+  let d = await api('/api/new', body);
+  render(d.state);
+  if (modeArg === 'full') resetFull();
+  appendLog(t('demoPrefix', { kind: modeArg, seed: seed ? t('demoSeed', { seed }) : '' }));
+  if (d.log) appendLog(d.log.trim());
+  let s = d.state, guard = 0;
+  while (s.status === 'playing' && guard++ < 200) {
+    if (demoAbort) break;
+    const cmd = modeArg === 'lose' ? decideLose(s)
+              : modeArg === 'full' ? decideFull(s)
+              : decideWin(s);
+    if (!cmd) break;
+    await typeInto(cmd, basePc / speed);
+    if (demoAbort) break;
+    await sleep(baseHold / speed);
+    if (demoAbort) break;
+    cmdEl.value = '';
+    appendLog('> ' + cmd);
+    const t0 = s.turn;
+    let r = await api('/api/cmd', { cmd });
+    // A rejected command leaves the game on the same turn. Without this guard
+    // the script would retype the identical command forever; burn a `wait`.
+    if (r.state.turn === t0 && r.state.status === 'playing') {
+      if (r.log) appendLog(r.log.trim());
+      appendLog(t('demoRejected'));
+      await playSteps(r);
+      r = await api('/api/cmd', { cmd: 'wait' });
+    }
+    await playSteps(r);
+    if (r.log) appendLog(r.log.trim());
+    s = r.state;
+  }
+  appendLog(demoAbort
+    ? t('demoStopped', { turn: s.turn })
+    : t('demoFinished', { status: s.status }));
+  return s.status;
+}
+
+/* Full walkthrough: one game that touches every rule, winning is not the goal.
+   Seed 9 is the one this was tuned against. */
+const FULL_SEED = 9;
+
+// No button any more - reachable as ?demo=full&seed=9.
+const fullBtn = document.getElementById('demofull');
+if (fullBtn) fullBtn.onclick = async () => {
+  if (demoBusy) return;
+  setDemoBusy(true);
+  try {
+    await runDemo('full', { seed: FULL_SEED, record: false });
+  } catch (e) {
+    appendLog('Demo error: ' + e.message);
+  } finally { setDemoBusy(false); }
+};
+
+/* Win / lose scripts are the shortest possible route to a result; they skip the
+   items on purpose. The script is fixed, so only some shuffles let it win. */
+const WIN_SEEDS = [8, 10, 17, 21];   // re-verified after the v2.0 AI/rules update; 8 wins first
+
+document.getElementById('demowin').onclick = async () => {
+  closeMenus();
+  if (demoBusy) return;
+  setDemoBusy(true);
+  try {
+    // One game only: when it ends, stop and leave the final state on screen.
+    // Never roll into another seed automatically.
+    await runDemo('win', { seed: WIN_SEEDS[0], record: false });
+  } catch (e) {
+    appendLog(t('demoError', { msg: e.message }));
+  } finally { setDemoBusy(false); }
+};
+
+/* The loss slot is the full walkthrough: one game that shows every rule and
+   happens to end 8-x against the player. */
+document.getElementById('demolose').onclick = async () => {
+  closeMenus();
+  if (demoBusy) return;
+  setDemoBusy(true);
+  try {
+    await runDemo('full', { seed: FULL_SEED, record: false });
+  } catch (e) {
+    appendLog(t('demoError', { msg: e.message }));
+  } finally { setDemoBusy(false); }
+};
+
+document.getElementById('demostop').onclick = () => { demoAbort = true; closeMenus(); };
+
+/* ------------------------------------------------------------- guided tour */
+const TOUR = [
+  { sel: '.boardbox', mode: 'command', titleKey: 'boardTitle', textKey: 'boardText' },
+  { sel: '.sideinfo', mode: 'command', titleKey: 'infoTitle', textKey: 'infoText' },
+  { sel: '.controls', mode: 'command', titleKey: 'cmdTitle', textKey: 'cmdText' },
+  { sel: '.controls', mode: 'interactive', titleKey: 'padTitle', textKey: 'padText' },
+  { sel: '.logbox', mode: null, titleKey: 'logTitle', textKey: 'logText' },
+  { sel: '#splitter', mode: null, titleKey: 'splitTitle', textKey: 'splitText' },
+  { sel: '#demoBtn', mode: null, titleKey: 'demoTitle', textKey: 'demoText' },
+  { sel: '.helps', mode: null, titleKey: 'helpsTitle', textKey: 'helpsText' },
+  { sel: '#themeBtn', mode: null, titleKey: 'themeTitle', textKey: 'themeText' },
+  { sel: '#langBtn', mode: null, titleKey: 'langTitle', textKey: 'langText' }
+];
+
+const tourOverlay = document.getElementById('tourOverlay');
+const tourSpot = document.getElementById('tourSpot');
+const tourCard = document.getElementById('tourCard');
+const tourStepEl = document.getElementById('tourStep');
+const tourTitleEl = document.getElementById('tourTitle');
+const tourTextEl = document.getElementById('tourText');
+const tourDotsEl = document.getElementById('tourDots');
+const tourBack = document.getElementById('tourBack');
+const tourNext = document.getElementById('tourNext');
+const tourSkip = document.getElementById('tourSkip');
+let tourIdx = 0;
+let tourPrevMode = 'command';
+let tourTarget = null;
+
+function positionTour() {
+  if (!tourOpen || !tourTarget) return;
+  const r = tourTarget.getBoundingClientRect();
+  const pad = 6;
+  tourSpot.style.left = Math.max(0, r.left - pad) + 'px';
+  tourSpot.style.top = Math.max(0, r.top - pad) + 'px';
+  tourSpot.style.width = Math.min(window.innerWidth, r.width + pad * 2) + 'px';
+  tourSpot.style.height = Math.min(window.innerHeight, r.height + pad * 2) + 'px';
+  const targetMid = r.top + r.height / 2;
+  tourCard.classList.toggle('top', targetMid > window.innerHeight / 2);
+}
+
+function showTourStep(i) {
+  tourIdx = Math.max(0, Math.min(TOUR.length - 1, i));
+  const step = TOUR[tourIdx];
+  if (step.mode) setMode(step.mode); else setMode(tourPrevMode);
+  tourTarget = document.querySelector(step.sel);
+  if (!tourTarget) return;
+  tourTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  tourStepEl.textContent = `${tourIdx + 1} / ${TOUR.length}`;
+  tourTitleEl.textContent = tt(step.titleKey);
+  tourTextEl.innerHTML = tt(step.textKey);
+  tourDotsEl.innerHTML = TOUR.map((_, k) => `<span class="tour-dot${k === tourIdx ? ' on' : ''}"></span>`).join('');
+  tourBack.disabled = tourIdx === 0;
+  tourNext.textContent = tourIdx === TOUR.length - 1 ? t('done') : t('next');
+  positionTour();
+}
+
+function startTour() {
+  if (tourOpen || demoBusy) return;
+  closeMenus();
+  hideSuggest();
+  tourOpen = true;
+  tourPrevMode = mode;
+  tourOverlay.hidden = false;
+  showTourStep(0);
+}
+function endTour() {
+  if (!tourOpen) return;
+  tourOpen = false;
+  tourOverlay.hidden = true;
+  setMode(tourPrevMode);
+  tourTarget = null;
+}
+function nextTour() {
+  if (tourIdx >= TOUR.length - 1) endTour(); else showTourStep(tourIdx + 1);
+}
+guideBtn.onclick = startTour;
+tourNext.onclick = nextTour;
+tourBack.onclick = () => showTourStep(tourIdx - 1);
+tourSkip.onclick = endTour;
+window.addEventListener('resize', positionTour);
+window.addEventListener('scroll', positionTour, true);
+</script>
+</body>
+</html>

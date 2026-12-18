@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Monkey in the Middle - replay</title>
+<style>
+  :root{
+    --bg:#1E1E1E; --panel:#252526; --panel2:#2D2D30;
+    --line:#3A3A3C; --text:#E8E8E8; --dim:#9A9A9E;
+    --monkey:#E0A030; --you:#4C9BE8; --human:#4CAF7D; --gold:#D4AF37;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:"Segoe UI",system-ui,sans-serif;display:flex;
+       justify-content:center;padding:28px 16px}
+  .wrap{display:grid;grid-template-columns:auto 300px;gap:28px;align-items:start}
+  h1{font-size:15px;font-weight:500;letter-spacing:.4px;margin:0 0 14px;color:var(--dim)}
+  .board{display:grid;grid-template-columns:repeat(7,56px);gap:4px}
+  .cell{width:56px;height:56px;border-radius:6px;background:var(--panel2);
+        display:flex;align-items:center;justify-content:center;
+        font:600 20px/1 "Consolas",monospace;color:#555;transition:.16s}
+  .cell.m{background:#4a3a16;color:var(--monkey);box-shadow:0 0 0 1px #6b5320 inset}
+  .cell.y{background:#16324a;color:var(--you);box-shadow:0 0 0 1px #24557a inset}
+  .cell.h{background:#173a2c;color:var(--human);box-shadow:0 0 0 1px #265c46 inset}
+  .cell.at{background:#16324a;color:#8ec5ff;box-shadow:0 0 0 1px #2a6ea8 inset}
+  .cell.hold{outline:2px solid var(--gold);outline-offset:-2px}
+  .cell.o{background:#2a2a1c;color:var(--gold)}
+  .cell.g{background:#2b2340;color:#b49cf0}
+  .side{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .row{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;
+       border-bottom:1px solid #303032}
+  .row:last-child{border:0}
+  .row .k{color:var(--dim)}
+  .row .v{font-variant-numeric:tabular-nums;font-weight:600}
+  .legend{margin-top:14px;font-size:12px;color:var(--dim);line-height:1.9}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:1px}
+  .ctrl{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+         border-radius:6px;padding:7px 12px;font-size:12.5px;cursor:pointer}
+  button:hover{border-color:#5a5a5e}
+  #turn{font:600 28px/1 "Consolas",monospace;color:var(--text)}
+  .bar{height:4px;background:#333;border-radius:2px;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;background:var(--you);width:0;transition:.2s}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>MONKEY IN THE MIDDLE · recorded games</h1>
+    <div class="board" id="board"></div>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+
+  <div class="side">
+    <div class="row"><span class="k">Turn</span><span class="v" id="turn">1</span></div>
+    <div class="row"><span class="k">YOU</span><span class="v" id="s0">0</span></div>
+    <div class="row"><span class="k">H1</span><span class="v" id="s1">0</span></div>
+    <div class="row"><span class="k">H2</span><span class="v" id="s2">0</span></div>
+    <div class="row"><span class="k">Roles</span><span class="v" id="roles" style="font-size:11.5px">—</span></div>
+    <div class="row"><span class="k">Result</span><span class="v" id="win" style="font-size:12px">—</span></div>
+
+    <div class="ctrl">
+      <button id="play">Pause</button>
+      <button id="next">Step</button>
+      <button id="speed">1×</button>
+      <button id="game">Game 1</button>
+    </div>
+
+    <div class="legend">
+      <div><span class="dot" style="background:#4a3a16"></span>M AI monkey</div>
+      <div><span class="dot" style="background:#16324a"></span>@ you (blue = human / amber = monkey)　<span class="dot" style="background:#173a2c"></span>h AI human</div>
+      <div><span class="dot" style="background:#2a2a1c"></span>o loose ball　<span class="dot" style="background:#2b2340"></span>g item</div>
+      <div style="margin-top:6px">gold ring = holder (<span id="holdname">—</span>)</div>
+    </div>
+  </div>
+</div>
+
+<script src="frames.js"></script>
+<script>
+const boardEl = document.getElementById('board');
+const cells = [];
+for (let i=0;i<49;i++){ const d=document.createElement('div'); d.className='cell'; boardEl.appendChild(d); cells.push(d); }
+
+let gi = 0, fi = 0, timer = null, speed = 1, playing = true;
+const speeds = [1,2,4];
+
+function render(){
+  const g = window.GAMES[gi], f = g.frames[fi];
+  const ch = f.b.join('');
+  for (let i=0;i<49;i++){
+    const c = ch[i] || '.';
+    const el = cells[i];
+    const iAmMonkey = (f.r.split('/')[0] === 'monkey');
+    let cls = 'cell' +
+      (c==='M'?' m' : c==='@'?(iAmMonkey?' m':' at') : c==='h'?' h' : c==='o'?' o' : c==='g'?' g' : '');
+    if (i === f.i) cls += ' hold';
+    el.className = cls;
+    el.textContent = c==='.' ? '' : c;
+  }
+  document.getElementById('turn').textContent = f.t;
+  document.getElementById('s0').textContent = f.s[0];
+  document.getElementById('s1').textContent = f.s[1];
+  document.getElementById('s2').textContent = f.s[2];
+  document.getElementById('roles').textContent = f.r;
+  document.getElementById('win').textContent = f.w ? ('winner ' + f.w) : 'in progress';
+  document.getElementById('holdname').textContent = f.h ? f.h : 'loose ball';
+  document.getElementById('prog').style.width = ((fi+1)/g.frames.length*100)+'%';
+}
+
+function tick(){
+  const g = window.GAMES[gi];
+  if (fi < g.frames.length-1){ fi++; render(); }
+  else { stop(); }
+}
+function start(){ if(timer) clearInterval(timer); timer = setInterval(tick, 700/speed); }
+function stop(){ if(timer){ clearInterval(timer); timer=null; } }
+
+document.getElementById('play').onclick = e => {
+  playing = !playing;
+  e.target.textContent = playing ? 'Pause' : 'Play';
+  playing ? start() : stop();
+};
+document.getElementById('next').onclick = () => { stop(); tick(); };
+document.getElementById('speed').onclick = e => {
+  speed = speeds[(speeds.indexOf(speed)+1) % speeds.length];
+  e.target.textContent = speed + '×';
+  if (playing) start();
+};
+document.getElementById('game').onclick = e => {
+  gi = (gi+1) % window.GAMES.length; fi = 0;
+  e.target.textContent = 'Game ' + (gi+1);
+  render();
+};
+
+render(); start();
+</script>
+</body>
+</html>

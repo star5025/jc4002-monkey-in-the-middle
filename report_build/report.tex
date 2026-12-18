@@ -1,0 +1,220 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Monkey in the Middle: A PDDL-Driven Three-Player Ball Game in Prolog}, pdfauthor={Group 12}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\titlespacing*{\section}{0pt}{1.1em}{0.4em}
+\titlespacing*{\subsection}{0pt}{0.8em}{0.25em}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\emergencystretch}{1.5em}
+
+\title{\vspace{-1.2cm}\textbf{Monkey in the Middle:\\ A PDDL-Driven Three-Player Ball Game in Prolog}}
+\author{Group 12\\[2pt] \small JC4002 Knowledge Representation, 2026/27\\ \small Joint Institute (South China Normal University -- University of Aberdeen)}
+\date{December 2026}
+
+\begin{document}
+\sloppy
+\maketitle
+\vspace{-0.8cm}
+
+\section{Game Overview}
+
+\textbf{Monkey in the Middle} is a three-player game of pursuit and passing on a 7-by-7 board with no walls. The human player and two computer-controlled seats, \texttt{h1} and \texttt{h2}, compete for a ball; exactly one of the three is the monkey and the other two are humans. A human may throw the ball two cells in a straight or diagonal line to a teammate, scoring one point, or into an empty cell, leaving the ball loose; the monkey cannot throw. A two-cell throw is intercepted when the monkey stands on the midpoint, the landing cell, or either cell beside the midpoint; the monkey scores and the thrower becomes the monkey. Humans move one cell orthogonally while the monkey also moves diagonally, so a lost ball costs a point and the movement advantage. Stepping onto a loose ball scores and recovers possession, and three items (golden ball, feint, boots) add timing and risk. The first player to eight points wins; the player loses if an opponent reaches eight or the game passes 100 turns. The rules are compact so that the interesting behaviour lives in the adversaries, which plan their routes with an external STRIPS planner. Table~\ref{tab:rules} summarises scoring and state changes.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Scoring and state changes for the main events.}
+\label{tab:rules}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Event & Effect \\
+\midrule
+2-cell pass caught by a human teammate & Thrower $+1$; ball moves to the teammate. \\
+Pass straight back to the previous thrower & No point (back-pass rule); ball still moves. \\
+2-cell pass to an empty cell & Ball becomes loose on the landing cell; no point. \\
+Monkey on the interception zone & Monkey $+1$; thrower becomes the monkey; all plans cleared. \\
+1-cell hand-off to an adjacent human & Thrower $+1$; cannot be intercepted. \\
+Stepping onto a loose ball & Picker $+1$ and takes the ball; a monkey pick-up swaps roles. \\
+\texttt{use(golden)} & $+2$ points. \\
+\texttt{use(feint)} & Next pass by that player cannot be intercepted. \\
+\texttt{use(boots,R,C)} & Move two cells in a straight line; middle and target cells must be free. \\
+Opponent reaches 8, or turn exceeds 100 & The player loses. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Running the Game}
+
+Monkey in the Middle needs SWI-Prolog \cite{swipl} and the Pyperplan STRIPS planner \cite{pyperplan}. The Prolog code is a single file, \texttt{monkey.pl}, which uses \texttt{pyperplan\_runner.pl}; \texttt{holder-domain.pddl}, \texttt{chaser-domain.pddl} and the default \texttt{problem.pddl} sit in the same folder. Pyperplan is invoked as an external process and is located in this order: the environment variable \texttt{PYPERPLAN\_EXE}, \texttt{\textasciitilde/\allowbreak .jc4002-venv/\allowbreak bin/\allowbreak pyperplan}, a Windows path from the development machine, and \texttt{pyperplan} on the \texttt{PATH}. If none is found the game prints \texttt{[planner unavailable]} once and falls back to greedy moves. In the terminal, call \texttt{?- [monkey]. ?- start.} The \texttt{start/0} predicate resets the state, prints the board and the command list (\texttt{move}, \texttt{wait}, \texttt{pass}, \texttt{use}, \texttt{quit}) and enters the command loop; commands are read line by line with or without a final full stop. For the browser interface, consult \texttt{web.pl} and call \texttt{start\_web/0}, which serves \texttt{http://127.0.0.1:8777/} (\texttt{start\_web/1} takes another port, \texttt{stop\_web/0} stops it). Optional URL parameters are \texttt{seed=N}, which fixes the shuffle, and \texttt{demo=win}, \texttt{demo=full} or \texttt{demo=lose}, which auto-play a scripted walkthrough; the submitted transcript was produced with \texttt{?demo=win\&seed=8}. All game logic, domains and interfaces are our own; the starter code was used only as a reference for \texttt{start/0}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{webui.png}
+\caption{The browser interface at the start of a game. The player \texttt{@} (bottom right) begins as the monkey; the two AI seats are \texttt{h1} and \texttt{h2}, with \texttt{h1} holding the ball (dashed ring). The right panel lists the commands, scoring rules, symbols and items.}
+\label{fig:ui}
+\end{figure}
+
+\section{Prolog and Knowledge Base Implementation}
+
+The Prolog layer owns the game state and every rule that does not need search. State lives in dynamic facts, legality and scoring derive from relations, and the terminal loop and web server share \texttt{play\_turn/1}.
+
+\subsection{Dynamic Facts as the World State}
+
+The mutable knowledge base is a set of dynamic predicates declared in \texttt{monkey.pl}: \texttt{role/2}, \texttt{pos/2}, \texttt{ball/1} (\texttt{held(P)} or \texttt{free(C)}), \texttt{score/2}, \texttt{turn/1}, \texttt{ground/2}, \texttt{inventory/2}, \texttt{last\_touch/1}, \texttt{last\_pass/2} (back-pass memory), \texttt{pending/2} (an AI item slot), \texttt{feint/1}, \texttt{plan/2}, \texttt{plan\_goal/2}, \texttt{team\_target/1} and \texttt{end\_winner/1}. \texttt{init/0} retracts all of them and asserts a fresh opening. Every transition is a retract/assert pair inside a dedicated predicate: \texttt{do\_move/2} replaces \texttt{pos/2} and calls \texttt{arrive/3}, which resolves a loose ball, a role swap and item collection; \texttt{do\_pass/3} removes \texttt{ball/1}, decides interception and either re-asserts \texttt{ball(held(M))} after swapping the two \texttt{role/2} facts or asserts \texttt{ball(free(To))}. Each fact has one representation, so \texttt{legal\_pass/2} and \texttt{agent\_at/1} are consequences of the database rather than cached copies.
+
+\subsection{Winning, Losing and a Memoised Outcome}
+
+\texttt{win\_score(8)} and \texttt{max\_turn(100)} parameterise the end conditions. \texttt{check\_end/0} fires once someone reaches the target, collects all qualifying scores, keeps the highest with \texttt{msort/2} and \texttt{last/2}, and chooses randomly among ties with \texttt{random\_member/2}; the winner is asserted as \texttt{end\_winner/1} and never recomputed. \texttt{finished(win)} and \texttt{finished(lose)} are defined from this memoised fact, plus a clause for exceeding \texttt{max\_turn/1}, so \texttt{report\_result/0} never disagrees with the loop. \texttt{play\_turn/1} advances the turn only after a successful player command, so a bad command costs no turn.
+
+\subsection{Inventory and List Manipulation}
+
+The player's bag is a list of \texttt{Item--Life} pairs in \texttt{inventory(you, List)}. Collection is automatic: \texttt{auto\_item/2} fires when an agent enters a cell with \texttt{ground/2}, appends \texttt{Item--6} with \texttt{append/3} when \texttt{length/2} reports fewer than two items, and leaves the item on the floor when the bag is full. Using an item removes it with \texttt{select/3} in \texttt{cmd(use(...))}, so an absent item fails without consuming anything; boots are checked by \texttt{legal\_boot\_move/2} before removal. At the end of every round \texttt{tick\_items/1} decrements each life with \texttt{findall/3} and drops entries that reach zero. AI seats use one slot, \texttt{pending/2}, consumed on their next turn.
+
+\subsection{Randomness and Reproducibility}
+
+Randomness is confined to the opening, item generation and tie-breaking. \texttt{init/0} shuffles the three starting cells and the first holder with \texttt{random\_permutation/2}. \texttt{maybe\_spawn/0} runs every third turn, and \texttt{spawn\_item/0} keeps at most two items on the floor, picking a free cell and a kind with \texttt{random\_member/2}. Because SWI-Prolog keeps one random state per thread and the HTTP server assigns requests to idle workers, seeding once at start-up made the same seed produce different spawns; \texttt{web.pl} therefore re-seeds from \texttt{(seed, turn)} at the start of every command with \texttt{set\_random(seed((Seed*1000+Turn) mod 2147483647))}. A game is reproducible until a planner failure switches an agent to the greedy fallback.
+
+\subsection{Arithmetic and Geometry}
+
+All geometry is integer arithmetic on \texttt{R-C} terms. \texttt{in\_board/1} checks bounds, \texttt{board\_cell/1} enumerates the 49 cells with \texttt{between/3}, and two metrics match the two movement modes: \texttt{dist/3} is Manhattan for four-way humans, \texttt{cdist/3} is Chebyshev for the eight-way monkey; \texttt{cell\_adj4/2} and \texttt{cell\_adj8/2} generate neighbours with \texttt{member/2} over offset lists, \texttt{pass\_vec/2} enumerates throw vectors with each component in \texttt{-2, 0, 2} and \texttt{intercept\_cells/3} derives the two side cells by rotating the throw direction with \texttt{sign/2}. Arithmetic also drives decisions: \texttt{ai\_move\_away/1} scores steps with \texttt{U is Wm*Dm - Wb*Db} and switches weights when the monkey is within two cells; \texttt{support\_goal/3} ranks receiving cells with \texttt{Score is 2*Dm - Dh}.
+
+\subsection{Terminal and Browser Interfaces}
+
+The terminal interface draws the board: \texttt{show/0} writes headers, then each row through \texttt{marker\_at/3}, which maps facts to characters (\texttt{@} player, \texttt{M} monkey, \texttt{h} human, \texttt{o} loose ball, \texttt{g} item), followed by positions, scores and bags. \texttt{instructions/0} prints the command list and scoring rules when \texttt{start/0} runs. \texttt{read\_command/1} reads a line with \texttt{read\_line\_to\_string/2}, appends a missing full stop and parses it with \texttt{term\_string/2}, so \texttt{move(2,3)} works with or without the dot. The browser interface is a thin shell over the same \texttt{play\_turn/1}: \texttt{web.pl} starts an HTTP server with \texttt{library(http/thread\_httpd)} and \texttt{library(http/http\_dispatch)} \cite{swihttp}, serves \texttt{webui/index.html} and exposes state, command, new-game and help endpoints; \texttt{state\_json/1} serialises the state to JSON; one POST to \texttt{/api/cmd} runs exactly one turn and returns the captured output. \texttt{index.html} renders the board, score cards, command box, help panel and demo buttons (Figure~\ref{fig:ui}). No rule lives in the web layer; non-127 clients receive 403.
+
+\section{PDDL-Driven Adversaries}
+
+Two STRIPS domains written in PDDL \cite{pddl} and solved by Pyperplan \cite{pyperplan} drive the AI seats. Prolog, which knows the whole state, selects a goal; the planner, which sees only the problem file, finds a sequence of actions that reaches it; Prolog validates and executes the first step and stores the rest (Figure~\ref{fig:arch}). Both action schemas are exercised in real play.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, text width=3.42cm, minimum height=1.3cm, inner sep=3pt},
+  arr/.style={->, >=Stealth, semithick}
+]
+\node[box] (kb) {\textbf{Prolog KB}\\ \texttt{pos/2}, \texttt{ball/1}\\ \texttt{role/2}, \texttt{plan/2}};
+\node[box, right=0.38cm of kb] (goal) {\textbf{Goal selection}\\ \texttt{holder\_goal/3}\\ \texttt{goal\_cell/2}, \texttt{support\_goal/3}};
+\node[box, right=0.38cm of goal] (writer) {\textbf{Problem writer}\\ \texttt{write\_problem/3}\\ \texttt{write\_mover\_problem/4}};
+\node[box, right=0.38cm of writer] (pp) {\textbf{Pyperplan}\\ STRIPS search\\ \texttt{problem.pddl.soln}};
+\node[box, below=0.75cm of pp] (parse) {\textbf{Parser}\\ \texttt{run\_pyperplan\_soln/4}\\ \texttt{move(c\_2\_3,c\_2\_4)}};
+\node[box, left=0.38cm of parse] (store) {\textbf{Plan store}\\ \texttt{plan/2}\\ \texttt{plan\_goal/2}};
+\node[box, left=0.38cm of store] (val) {\textbf{Validate and execute}\\ \texttt{valid\_action/2}\\ \texttt{exec\_action/3}};
+\node[box, left=0.38cm of val] (upd) {\textbf{State update}\\ \texttt{retract}/\texttt{assertz}\\ next turn};
+\draw[arr] (kb) -- (goal);
+\draw[arr] (goal) -- (writer);
+\draw[arr] (writer) -- (pp);
+\draw[arr] (pp) -- (parse);
+\draw[arr] (parse) -- (store);
+\draw[arr] (store) -- (val);
+\draw[arr] (val) -- (upd);
+\draw[arr] (upd.west) -- ++(-0.35,0) |- (kb.west);
+\end{tikzpicture}
+\caption{The planning loop for one AI decision. A stored plan is consumed one step per turn; if its goal or a precondition stops holding, or if a role swap occurs, \texttt{plan/2} and \texttt{plan\_goal/2} are discarded and the loop restarts from goal selection. If the planner returns no plan, the greedy or risky-pass fallback executes an action instead.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Domains and Actions}
+
+The holder domain (\texttt{holder-domain.pddl}) declares \texttt{at/2}, \texttt{holds/1}, \texttt{ball-at/1}, \texttt{can-move/2} and \texttt{can-pass/2} over the types \texttt{cell} and \texttt{agent}, and defines \texttt{move(?a,?f,?t)} and \texttt{pass(?a,?f,?t)}. The chaser domain (\texttt{chaser-domain.pddl}) declares only \texttt{at/2} and \texttt{can-move/2} and defines \texttt{move} alone. Both use \texttt{:strips} and \texttt{:typing} and nothing beyond STRIPS \cite{strips} (Table~\ref{tab:actions}). First, the action set depends on the role: only the holder has \texttt{pass}, so a role change switches domain. Second, legality that STRIPS cannot express is compiled away: Pyperplan rejects negated preconditions, so ``there is no monkey on the midpoint'' cannot appear in the precondition of \texttt{pass}; Prolog instead computes safe throws with \texttt{safe\_pass/2} and writes every safe pair as a positive \texttt{can-pass} fact, and omits edges into occupied cells from \texttt{can-move/2}. The planner is offered only legal actions.
+
+\begin{table}[H]
+\centering
+\small
+\caption{The PDDL action schemas and where they are used.}
+\label{tab:actions}
+\begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Domain & Action & Preconditions & Effects and use \\
+\midrule
+\texttt{monkey} (holder) & \texttt{move(?a,?f,?t)} & \texttt{(at ?a ?f)} \texttt{(can-move ?f ?t)} & \texttt{(at ?a ?t)}, not \texttt{(at ?a ?f)}; holder walks into passing range \\
+\texttt{monkey} (holder) & \texttt{pass(?a,?f,?t)} & \texttt{(at ?a ?f)} \texttt{(holds ?a)} \texttt{(can-pass ?f ?t)} & \texttt{(ball-at ?t)}, not \texttt{(holds ?a)}; final throw of a holder plan \\
+\texttt{chaser} & \texttt{move(?a,?f,?t)} & \texttt{(at ?a ?f)} \texttt{(can-move ?f ?t)} & \texttt{(at ?a ?t)}, not \texttt{(at ?a ?f)}; monkey (8-way edges) or supporter (4-way edges) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Goals in Prolog, Routes in PDDL}
+
+\texttt{write\_problem/3} generates the holder problem: 49 cell objects, the holder as the only agent, \texttt{at} and \texttt{holds} for its cell, four-way \texttt{can-move} edges, the \texttt{can-pass} pairs and a goal \texttt{(ball-at ?g)}. \texttt{holder\_goal/3} makes a human teammate's cell the goal unless that teammate just threw to the holder; otherwise \texttt{best\_pass/3} chooses the safe empty cell farthest from the monkey. This is deliberate: the planner must walk into passing range and throw, so \texttt{move} and \texttt{pass} both appear in plans instead of every plan collapsing to one pass. \texttt{write\_mover\_problem/4} writes the chaser problem for the monkey and the supporter: the same cells and one agent \texttt{m}, \texttt{can-move} edges from \texttt{step\_mode/3} (eight-way or four-way) and a goal \texttt{(at m ?g)}; \texttt{relabel\_plan/3} renames \texttt{m} to the real seat. The monkey's goal, \texttt{goal\_cell/2}, is the loose ball's cell, or the free eight-neighbour of the holder closest to the monkey in Chebyshev distance. The supporter's goal, \texttt{support\_goal/3}, is, in order: a loose ball it can win the race for (\texttt{Db =< Dm}, or the monkey two cells away); a cell the holder can safely pass to, ranked by \texttt{2*Dm - Dh}; the shared \texttt{team\_target/1}; or the farthest cell at least three cells from the monkey. All three roles use the same pipeline: rules choose the goal, search finds the route.
+
+\subsection{Invoking the Planner and Validating Actions}
+
+\texttt{plan\_to/3} and \texttt{plan\_route/5} delete any stale \texttt{.soln} file, write a fresh problem and call \texttt{run\_pyperplan\_soln/4}. It starts Pyperplan with \texttt{process\_create/3} and reaps the child in a \texttt{setup\_call\_cleanup/3} cleanup with \texttt{process\_wait/2}; an unreaped child leaks a handle, and after a few hundred turns the planner silently stops working. The \texttt{.soln} file is parsed with a regular expression into terms such as \texttt{move(c\_2\_3,c\_2\_4)}; it is deleted first so that a failed run cannot return the previous plan. Validation happens at three points. When a plan arrives, \texttt{plan\_route/5} checks that its first step starts at the agent's cell, respects its movement mode and lands on a free cell, ; \texttt{holder\_plan\_step/3} checks it with \texttt{valid\_action/2}. Before every stored step is executed, \texttt{valid\_action/2} re-checks the precondition: for \texttt{move}, the agent matches the plan owner, stands on the recorded origin, the step respects its role's adjacency and the target is free; for \texttt{pass}, it holds the ball, stands on the origin and \texttt{safe\_pass/2} still holds. \texttt{exec\_action/3} re-checks as it applies the action; its catch-all clause reports an inapplicable step and falls back to the heuristic instead of corrupting the state.
+
+\subsection{Backup Plans and No-Solution Handling}
+
+Planning is fallible. Every planner call is wrapped in \texttt{catch/3}; if the executable is missing, fails or writes no solution, \texttt{planner\_warn/1} prints \texttt{[planner unavailable]} once and the action list is empty. For the holder, \texttt{holder\_replan/2} first tries \texttt{risky\_pass/2}: with no safe throw, the holder throws to the legal empty cell farthest from the monkey even though it may be intercepted. A plan that may fail beats a deadlock in which two holders trade passes until the 100-turn limit. If even that is impossible, \texttt{ai\_move\_away/1} supplies a greedy step. The monkey falls back to \texttt{ai\_chase\_greedy/1}, stepping to an eight-neighbour closer to its goal, and the supporter to \texttt{ai\_move\_away/1}, which chases a winnable loose ball, walks into passing range or maximises the weighted escape/support score. Every agent therefore always has an action.
+
+\subsection{Plan Reuse and Obsolete-Plan Detection}
+
+A plan is not recomputed every turn. \texttt{plan/2} stores the remaining actions and \texttt{plan\_goal/2} the goal they were made for, so the agent consumes one step per turn and logs ``continues the plan (n steps left)''. Before consuming a step, \texttt{ai\_holds/1} requires that the stored goal still satisfies \texttt{holder\_goal/3} (the teammate has not moved and the cell has not become a back-pass) and that the next action satisfies \texttt{valid\_action/2}. If either fails, it prints ``plan obsolete, replanning'', discards both facts and replans. \texttt{ai\_chase/1} requires \texttt{plan\_goal/2} to equal the current \texttt{goal\_cell/2} and the first step to be an eight-way move from the current cell; when the holder moves the goal changes and the log shows ``chaser plan obsolete (target moved), replanning''. \texttt{ai\_support/1} applies the same test against \texttt{support\_goal/3}. A role swap is the strongest invalidation: \texttt{do\_pass/3} retracts every \texttt{plan/2} and \texttt{plan\_goal/2} fact when an interception changes the roles, because the new monkey and human need different action sets and goals; \texttt{init/0} clears them at start-up.
+
+\subsection{Evolving Plans and Multiple Adversaries}
+
+Role changes make the adversary evolve. A seat can move from holder to monkey to supporter within one game, and each change selects a different domain, goal and movement mode: a holder plans move-and-pass routes to a teammate's cell, a monkey plans eight-way moves to the ball or the holder's neighbourhood, a supporter plans four-way moves to a receiving cell. In the submitted transcript \texttt{h1} opens with a two-step holder route, is intercepted, becomes the monkey and follows chaser plans; later it becomes human again and plans support routes. This is the brief's thief-turning-chaser pattern: the adversary is not a fixed script but a planning agent whose problem is rebuilt whenever its role changes. The game also has multiple adversaries: \texttt{h1} and \texttt{h2} keep separate \texttt{plan/2} and \texttt{plan\_goal/2} entries and can hold different plans at once, and between them they cover all three planning roles. When the player is the monkey, the two AI humans are simultaneously a holder and a supporter, planning with two different domains.
+
+\subsection{Collaborative Adversaries}
+
+The two AI humans cooperate, though not through a joint planner. Coordination uses shared Prolog facts checked before the supporter moves. \texttt{support\_hold/2} makes the supporter stay when the holder can already throw a safe pass to it (\texttt{safe\_pass(HP, Here)}) or when the holder's stored \texttt{plan\_goal/2} is exactly its cell, printing ``holds position to receive the pass''. Without this rule the supporter would walk towards the ball, invalidate the holder's multi-step route and make the two chase each other. \texttt{team\_goal\_setup/0} runs after every player action and, when the player is the monkey, asserts one shared \texttt{team\_target/1}: the cell farthest from the monkey at distance at least three. The supporter uses it as a fallback goal, while \texttt{holder\_goal/3} prefers a teammate's cell, so both AI humans are steered towards the same receiving point. The mechanism is goal-level collaboration rather than a joint plan.
+
+\section{Evaluation}
+
+The rules were tested without the planner with \texttt{simstat/1}, which gives all three seats the same policy. Across three batches of 900 games the three seats won 897, 833 and 865 games  (chi-square 2.37, p-value 0.31), so no seat has a significant advantage; about 4\% of games reach the 100-turn limit and the average game lasts about 40 turns. The planning layer was checked with the submitted winning transcript (seed 8, final score 8--7--4) and repeated \texttt{selftest/1} runs of random legal commands, which confirm that every game terminates. Table~\ref{tab:transcript} counts the planner and rule activity in the transcript: the planner is called 47 times, 7 stored plans are reused on later turns, 13 plans are declared obsolete and replanned, and 4 interceptions swap the roles and clear the plans. Both the reuse path and the invalidation path therefore occur in ordinary play.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Planner and rule activity in the submitted winning transcript (seed 8).}
+\label{tab:transcript}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Activity & Count \\
+\midrule
+Holder plans requested (plan length) & 16 (1--2 steps) \\
+Monkey (chaser) plans requested (plan length) & 24 (1--4 steps) \\
+Supporter plans requested (plan length) & 7 (1--4 steps) \\
+Stored plans reused on a later turn & 7 \\
+Plans declared obsolete and replanned & 13 \\
+Interceptions with a role swap & 4 \\
+Passes caught by a teammate (including 5 back-passes) & 14 \\
+Loose-ball pick-ups & 6 \\
+Final score (you, h1, h2) & 8, 7, 4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Limitations and Conclusion}
+
+The two defenders coordinate only at the goal level through shared facts; there is no joint two-agent plan. The \texttt{safe\_pass/2} filter excludes the midpoint and the landing cell but not the two side cells of the interception zone, so an AI throw can still be lunged at; such an event invalidates the plan and triggers replanning, which keeps obsolescence reachable. Finally, the AI keeps one item slot and uses it next turn, and \texttt{feint} never expires on its own.
+
+Monkey in the Middle separates knowledge from search: Prolog maintains the world model and chooses what to achieve, while two small STRIPS domains and an external planner decide how. Plans persist across turns, are validated before every step, are discarded when their goal or preconditions stop holding, and are rebuilt under a different domain whenever a role changes. The adversary is therefore explainable line by line in the transcript and genuinely responsive to the player's moves.
+
+\begin{thebibliography}{9}
+\bibitem{swipl} Jan Wielemaker, Tom Schrijvers, Markus Triska, and Torbj\"orn Lager. 2012. SWI-Prolog. \emph{Theory and Practice of Logic Programming} 12, 1--2 (2012), 67--96. https://doi.org/10.1017/S1471068411000494
+\bibitem{pyperplan} Yusra Alkhazraji, Matthias Frorath, Markus Gr\"utzner, Malte Helmert, Thomas Liebetraut, Robert Mattm\"uller, Manuela Ortlieb, Jendrik Seipp, Tobias Springenberg, Philip Stahl, and Jan W\"ulfing. 2020. \emph{Pyperplan}. Zenodo. https://doi.org/10.5281/zenodo.3700819
+\bibitem{pddl} Drew McDermott, Malik Ghallab, Adele Howe, Craig Knoblock, Ashwin Ram, Manuela Veloso, Daniel Weld, and David Wilkins. 1998. \emph{PDDL---The Planning Domain Definition Language}. Technical Report CVC TR-98-003. Yale Center for Computational Vision and Control, Yale University.
+\bibitem{strips} Richard E. Fikes and Nils J. Nilsson. 1971. STRIPS: A new approach to the application of theorem proving to problem solving. \emph{Artificial Intelligence} 2, 3--4 (1971), 189--208. https://doi.org/10.1016/0004-3702(71)90010-5
+\bibitem{swihttp} Jan Wielemaker. 2026. SWI-Prolog HTTP server library (library(http/http\_server)). Retrieved December 2026 from https://www.swi-prolog.org/pldoc/man?section=httpserver
+\end{thebibliography}
+
+\vspace{0.6em}
+\noindent\textbf{Word count:} 2,932 (body text including headings; references, figures, tables and captions excluded; slash-separated predicate names counted as separate tokens).
+
+\end{document}

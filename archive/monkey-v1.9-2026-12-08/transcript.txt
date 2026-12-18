@@ -1,0 +1,256 @@
+
+=== Monkey in the Middle ===
+Three players around one ball. The monkey cannot pass;
+a completed pass scores +1, an interception scores +1 for the monkey and swaps roles.
+
+Commands:
+  move(R,C)      move one cell (humans 4 ways, monkey 8 ways)
+  wait           stay where you are and let the others move
+  pass(R,C)      throw 2 cells (straight or diagonal); target may be empty or a player
+  items and the ball are collected automatically when you step on them
+  use(golden)    golden ball: +2 points
+  use(feint)     feint: the next pass cannot be intercepted
+  use(boots,R,C) boots: move 2 cells in a straight line
+  Items on the floor are collected automatically; the bag holds 2; unused items expire in 6 turns
+  quit.          end the game
+
+Win: be first to 8 points. Lose: an opponent reaches 8, or you exceed 100 turns.
+Reminder: the monkey can pick a pass off anywhere on the narrowest part of its flight - the midpoint and the two cells beside it.
+
+
+> move(3,5)
+You moved to 3/5.
+  h1 moved to 4-3.
+  h2 planned a 1-step route towards 4-3.
+  h1 caught the ball.
+  h2 scores (1).
+
+> move(4,5)
+You moved to 4/5.
+  h1 planned a 1-step route towards 6-5.
+  you scores (1).
+  Intercepted! you becomes human, h1 becomes monkey.
+  h2 moved to 7-5.
+
+> move(3,5)
+You moved to 3/5.
+  An item appeared: golden at 5-1.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 3-4 (0 steps left).
+  h2 moved to 6-5.
+
+> move(4,5)
+You moved to 4/5.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 3-5 (0 steps left).
+  h2 moved to 5-5.
+
+> move(4,4)
+You moved to 4/4.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 3-4 (0 steps left).
+  h2 moved to 5-4.
+
+> move(4,3)
+You moved to 4/3.
+  An item appeared: boots at 6-6.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 3-3 (0 steps left).
+  h2 moved to 5-3.
+
+> move(4,2)
+You moved to 4/2.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 3-2 (0 steps left).
+  h2 moved to 5-2.
+
+> move(4,1)
+You moved to 4/1.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 3-1 (0 steps left).
+  h2 picked up golden (to be used next turn).
+  h2 moved to 5-1.
+
+> move(4,2)
+You moved to 4/2.
+  An item appeared: golden at 2-7.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 3-2 (0 steps left).
+  h2 scores (2).
+  h2 scores (3).
+  h2 used the golden ball: +2.
+
+> move(5,2)
+You moved to 5/2.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 4-1 (0 steps left).
+  h2 moved to 6-1.
+
+> move(6,2)
+You moved to 6/2.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 5-1 (0 steps left).
+  h2 moved to 7-1.
+
+> move(6,3)
+You moved to 6/3.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 5-2 (0 steps left).
+  h2 moved to 6-1.
+
+> move(6,4)
+You moved to 6/4.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 5-3 (0 steps left).
+  h2 moved to 6-2.
+
+> move(6,5)
+You moved to 6/5.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 5-4 (0 steps left).
+  h2 moved to 6-3.
+
+> move(6,6)
+  you picked up boots (bag 1/2).
+You moved to 6/6.
+  An item appeared: feint at 2-3.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 5-5 (0 steps left).
+  h2 moved to 6-4.
+
+> use(boots,4,6)
+  You put on the boots and moved to 4/6.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 4-5 (0 steps left).
+  h2 moved to 5-4.
+
+> move(3,6)
+You moved to 3/6.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 3-5 (0 steps left).
+  h2 moved to 4-4.
+
+> move(2,6)
+You moved to 2/6.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 2-5 (0 steps left).
+  h2 moved to 3-4.
+
+> move(2,7)
+  you picked up golden (bag 1/2).
+You moved to 2/7.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 1-6 (0 steps left).
+  h2 moved to 2-4.
+
+> use(golden)
+  you scores (2).
+  you scores (3).
+  you used the golden ball: +2.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 1-7 (0 steps left).
+  h2 moved to 2-5.
+
+> move(2,6)
+You moved to 2/6.
+  An item appeared: boots at 1-4.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 1-6 (0 steps left).
+  h2 moved to 3-5.
+
+> move(2,5)
+You moved to 2/5.
+  [chaser plan: 1 steps]
+  h1 follows the plan to 1-5 (0 steps left).
+  h2 moved to 4-5.
+
+> move(2,4)
+You moved to 2/4.
+  [chaser plan: 1 steps]
+  h1 picked up boots (to be used next turn).
+  h1 follows the plan to 1-4 (0 steps left).
+  h2 moved to 3-5.
+
+> move(2,3)
+  you picked up feint (bag 1/2).
+You moved to 2/3.
+  An item appeared: boots at 7-2.
+  h1 used the boots and moved to 3-6.
+  h2 moved to 2-5.
+
+> use(feint)
+  you used a feint: the next pass cannot be intercepted.
+  [chaser plan: 3 steps]
+  h1 follows the plan to 2-6 (2 steps left).
+  h2 moved to 2-4.
+
+> pass(4,3)
+  ball landed at 4-3.
+  h1 follows the path (1 steps left).
+  h2 moved to 3-4.
+
+> move(3,3)
+You moved to 3/3.
+  An item appeared: golden at 2-7.
+  h1 follows the path (0 steps left).
+  h2 moved to 4-4.
+
+> move(4,3)
+  you picked up the ball.
+  you scores (4).
+You moved to 4/3.
+  [chaser plan: 2 steps]
+  h1 follows the plan to 2-3 (1 steps left).
+  h2 moved to 5-4.
+
+> pass(5,4)
+  h2 caught the ball.
+  you scores (5).
+  h1 follows the path (0 steps left).
+  h2 planned a 1-step route towards 4-3.
+  you caught the ball.
+  h2 scores (4).
+
+> pass(5,4)
+  h2 caught the ball.
+  you scores (6).
+  [chaser plan: 2 steps]
+  h1 follows the plan to 3-3 (1 steps left).
+  h2 planned a 1-step route towards 4-3.
+  you caught the ball.
+  h2 scores (5).
+
+> pass(5,4)
+  h2 caught the ball.
+  you scores (7).
+  h1 follows the path (0 steps left).
+  h2 planned a 1-step route towards 4-3.
+  h1 scores (1).
+  Intercepted! h1 becomes human, h2 becomes monkey.
+
+> move(3,3)
+You moved to 3/3.
+  h1 planned a 1-step route towards 3-3.
+  you caught the ball.
+  h1 scores (2).
+  [chaser plan: 1 steps]
+  h2 follows the plan to 4-3 (0 steps left).
+
+> pass(4,4)
+  h2 scores (6).
+  Intercepted! h2 becomes human, you becomes monkey.
+  h1 moved to 5-4.
+  h2 planned a 1-step route towards 5-4.
+  h1 caught the ball.
+  h2 scores (7).
+
+> move(3,4)
+You moved to 3/4.
+  h1 planned a 1-step route towards 4-3.
+  h2 caught the ball.
+  h1 scores (3).
+  h2 planned a 1-step route towards 5-4.
+  h1 caught the ball.
+  h2 reached 8 points - game over.
+*** h2 reached 8 points first - you lose.
+
