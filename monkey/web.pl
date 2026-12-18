@@ -29,7 +29,6 @@
 
 % ------------------------------------------------------------------ routing
 :- http_handler(root(.),            serve_index,  []).
-:- http_handler(root(demo),         serve_demo,   []).
 :- http_handler(root(api/state),    api_state,    []).
 :- http_handler(root(api/cmd),      api_cmd,      [methods([post])]).
 :- http_handler(root(api/new),      api_new,      [methods([post])]).
@@ -45,16 +44,8 @@ serve_index(_Request) :-
     % otherwise a stale copy keeps running old scripts (seen with the demo buttons)
     format('Content-Type: text/html; charset=utf-8~nCache-Control: no-store~n~n~s', [Html]).
 
-% Demo page: candidate UI layout (header, light theme, side-by-side output, guided tour, interactive pad).
-% Kept as a separate file so the graded index.html is untouched until the demo is accepted.
-serve_demo(_Request) :-
-    web_dir(Dir),
-    atomic_list_concat([Dir, '/demo.html'], File),
-    setup_call_cleanup(open(File, read, S, [encoding(utf8)]),
-                       read_string(S, _, Html),
-                       close(S)),
-    format('Content-Type: text/html; charset=utf-8~nCache-Control: no-store~n~n~s', [Html]).
-
+% The candidate layout that used to live at /demo is now the formal index.html;
+% webui/demo.html is kept only as a design reference and is no longer served.
 web_dir(Dir) :-
     web_base(Base),
     atomic_list_concat([Base, '/webui'], Dir).
