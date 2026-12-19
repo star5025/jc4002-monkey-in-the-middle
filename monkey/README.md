@@ -93,6 +93,8 @@ column starts at 320 px instead of 380 px so the board keeps more room. Below
 600 px the header buttons compact onto one row, dropdown menus span the header
 width, the move pad shrinks to 56 px (48 px at 360 px and below), and the Pass
 and item buttons wrap under the pad; the board padding is reduced as well.
+Interface text cannot be selected with the mouse (the command box stays
+selectable for editing); cards, cells and scrollbars share the theme colours.
 
 The **Demo** menu has two entries. Both type a whole game into the command box
 one command at a time and can be stopped halfway; neither writes
