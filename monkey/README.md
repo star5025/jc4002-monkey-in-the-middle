@@ -64,7 +64,10 @@ uses an on-screen pad or WASD / arrow keys; when you are the monkey, a second
 2×2 cluster of diagonal buttons (Q / E / Z / C) appears beside the pad for
 8-way moves. Items in the bag also appear as buttons beside the pad: golden and
 feint are one click, while boots arm a target mode and highlight the legal
-landing cells (the pad and item bar can be hidden). Output and
+landing cells. When you are human and hold the ball, a Pass button appears
+beside the pad too: click it, then a highlighted cell, to throw 2 cells or hand
+off to an adjacent human (the monkey cannot pass, so the button is hidden).
+The pad and action buttons can be hidden. Output and
 How to play share the right column with a draggable splitter (double-click to
 reset). Item pickups and scores raise small toasts, a win/lose modal ends the
 game, and `/api/cmd` returns per-character snapshots so the board redraws one

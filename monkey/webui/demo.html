@@ -238,6 +238,7 @@
   .sw.g{box-shadow:inset 0 0 0 2px var(--item-gold);color:var(--item-gold)}
   .sw.b{box-shadow:inset 0 0 0 2px var(--item-boots);color:var(--item-boots)}
   .sw.f{box-shadow:inset 0 0 0 2px var(--item-feint);color:var(--item-feint)}
+  .sw.p{box-shadow:inset 0 0 0 2px var(--blue);color:var(--blue)}
 
   /* ------------------------------------------------------- game over modal */
   .end-overlay{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
@@ -330,7 +331,7 @@
   .padbtn.ne{grid-column:2;grid-row:1}
   .padbtn.sw{grid-column:1;grid-row:2}
   .padbtn.se{grid-column:2;grid-row:2}
-  .item-bar{display:flex;flex-direction:column;gap:8px;flex:none}
+  .item-bar,.pass-bar{display:flex;flex-direction:column;gap:8px;flex:none}
   .itembtn{height:48px;min-width:136px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;
     border-radius:12px;background:var(--pad-bg);border:1px solid var(--line);color:var(--pad-fg);
     font-size:13px;font-weight:600;cursor:pointer;user-select:none;
@@ -343,7 +344,7 @@
   .itembtn:disabled{opacity:.4;cursor:default}
   .itembtn .sw{margin-right:0;flex:none}
   .itembtn .item-cnt{font-size:11px;font-weight:700;opacity:.85;margin-left:2px}
-  .cell.boot-target{cursor:pointer;outline:2px solid var(--accent);outline-offset:-3px}
+  .cell.boot-target,.cell.pass-target{cursor:pointer;outline:2px solid var(--accent);outline-offset:-3px}
 
   /* ----------------------------------------------------------------- inputs */
   input[type=text]{flex:1;background:var(--input-bg);border:1px solid var(--line);border-radius:9px;
@@ -538,6 +539,7 @@
               <button class="padbtn diag se" data-dir="se" type="button" title="Down-right (C)" aria-label="Move down-right">↘</button>
             </div>
           </div>
+          <div class="pass-bar" id="passBar" aria-label="Pass" hidden></div>
           <div class="item-bar" id="itemBar" aria-label="Use items" hidden></div>
         </div>
       </div>
@@ -587,6 +589,7 @@ const paneCommand = document.getElementById('paneCommand');
 const paneInteractive = document.getElementById('paneInteractive');
 const padEl = document.getElementById('pad');
 const padDiagEl = document.getElementById('padDiag');
+const passBarEl = document.getElementById('passBar');
 const itemBarEl = document.getElementById('itemBar');
 const padToggle = document.getElementById('padToggle');
 const boardboxEl = document.getElementById('boardbox');
@@ -614,7 +617,8 @@ const ICON_INNER = {
   ball: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 12h16M12 4c2.8 3 2.8 13 0 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   golden: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7l1.5 3.1 3.4.5-2.5 2.4.6 3.4L12 15l-3 1.4.6-3.4L7.1 10.6l3.4-.5z" fill="currentColor"/>',
   boots: '<path d="M8 3v10.5c0 1.4-.7 2.2-2 2.8-1.4.6-2 1.4-2 2.7V20h14v-1.8c0-1.7-1.1-2.7-3-3.1l-3.5-.7V3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 17.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
-  feint: '<path d="M13 2.5L5.5 13H11l-1 8.5L18.5 11H13z" fill="currentColor"/>'
+  feint: '<path d="M13 2.5L5.5 13H11l-1 8.5L18.5 11H13z" fill="currentColor"/>',
+  pass: '<circle cx="6.5" cy="15.5" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 11c2-4.5 5.5-6.5 9.5-6.5M17.5 1.5l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 const iconSvg = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON_INNER[name] || ''}</svg>`;
 
@@ -623,8 +627,8 @@ let mode = 'command';
 let actionBusy = false;
 let demoBusy = false, demoAbort = false;
 let tourOpen = false;
-let bootTargeting = false;
-let bootTargets = [];
+let targeting = null;          // null | 'boots' | 'pass'
+let targets = [];
 let currentLang = 'en';
 let suggestItems = [];
 let suggestIdx = -1;
@@ -801,6 +805,11 @@ const I18N = {
     itemBarLabel: 'Use items',
     bootsPickTarget: 'click a highlighted cell to jump there (Esc or click again to cancel)',
     bootsNoTarget: 'no legal target cell right now',
+    passLabel: 'Pass',
+    passBarLabel: 'Pass',
+    passPickTarget: 'click a highlighted cell to pass there (Esc or click again to cancel)',
+    passNoBall: 'you need the ball to pass',
+    passNoTarget: 'no legal pass target from here',
     helpsHtml: HELPS_EN,
     tour: {
       boardTitle: 'The board',
@@ -810,7 +819,7 @@ const I18N = {
       cmdTitle: 'Command mode',
       cmdText: 'Command mode sends one typed action per turn: <code>move(R,C)</code>, <code>pass(R,C)</code>, <code>wait</code>, <code>use(golden)</code>, <code>use(feint)</code> or <code>use(boots,R,C)</code>. Press Enter or click Run. Use “New game” to restart at any time.',
       padTitle: 'Interactive mode',
-      padText: 'Interactive mode replaces typing with a move pad: click the arrows, or press <b>W A S D</b> / <b>↑ ← ↓ →</b> on the keyboard to move one cell. When you are the monkey, the four corner buttons unlock for diagonal moves — click them or press <b>Q E Z C</b>. Items in your bag appear as buttons beside the pad: click golden or feint to use them, or click boots and then a highlighted cell to jump. Use “Hide buttons” to hide the pad and keep playing with the keyboard; the board then gets the extra space. Switch back to Command when you want to pass.',
+      padText: 'Interactive mode replaces typing with a move pad: click the arrows, or press <b>W A S D</b> / <b>↑ ← ↓ →</b> on the keyboard to move one cell. When you are the monkey, the four corner buttons unlock for diagonal moves — click them or press <b>Q E Z C</b>. Items in your bag appear as buttons beside the pad: click golden or feint to use them, or click boots and then a highlighted cell to jump. Use “Hide buttons” to hide the pad and keep playing with the keyboard; the board then gets the extra space. When you are human and hold the ball, a Pass button appears beside the pad: click it, then click a highlighted cell to throw 2 cells or hand off to an adjacent human.',
       logTitle: 'Output log',
       logText: 'Every command and the game’s reply appear in this panel — including the AI’s planning messages, plan reuse, obsolete plans, interceptions and scoring. It fills the upper part of the right column and scrolls on its own.',
       splitTitle: 'Drag the divider',
@@ -911,6 +920,11 @@ const I18N = {
     itemBarLabel: '使用道具',
     bootsPickTarget: '点击高亮格子跳到该处（Esc 或再次点击取消）',
     bootsNoTarget: '当前没有可落脚的格子',
+    passLabel: '传球',
+    passBarLabel: '传球',
+    passPickTarget: '点击高亮格子将球传至该处（Esc 或再次点击取消）',
+    passNoBall: '需要持球才能传球',
+    passNoTarget: '当前位置没有合法的传球目标',
     helpsHtml: HELPS_ZH,
     tour: {
       boardTitle: '棋盘',
@@ -920,7 +934,7 @@ const I18N = {
       cmdTitle: '指令模式',
       cmdText: '指令模式每回合输入一条指令：<code>move(R,C)</code>、<code>pass(R,C)</code>、<code>wait</code>、<code>use(golden)</code>、<code>use(feint)</code> 或 <code>use(boots,R,C)</code>。按回车或点击“执行”。随时可用“新游戏”重开。',
       padTitle: '交互模式',
-      padText: '交互模式用方向按钮代替输入：点击箭头，或按键盘 <b>W A S D</b> / <b>↑ ← ↓ →</b> 移动一格。当你是猴子时，四个角的方向按钮会解锁，可以点击或按 <b>Q E Z C</b> 斜向移动。背包里的道具会显示在方向按钮旁边的道具按钮中：点击金球或假动作直接使用；点击靴子后再点击高亮格子跳到该处。点击“隐藏按钮”可以收起方向按钮，继续用键盘操作，棋盘会占用多出来的空间。需要传球时切回指令模式。',
+      padText: '交互模式用方向按钮代替输入：点击箭头，或按键盘 <b>W A S D</b> / <b>↑ ← ↓ →</b> 移动一格。当你是猴子时，四个角的方向按钮会解锁，可以点击或按 <b>Q E Z C</b> 斜向移动。背包里的道具会显示在方向按钮旁边的道具按钮中：点击金球或假动作直接使用；点击靴子后再点击高亮格子跳到该处。点击“隐藏按钮”可以收起方向按钮，继续用键盘操作，棋盘会占用多出来的空间。当你是人类且持球时，方向按钮旁会出现“传球”按钮：点击它，再点击高亮格子即可传出 2 格或传给相邻玩家。',
       logTitle: '输出日志',
       logText: '每条指令和游戏回复都会显示在这里，包括 AI 的规划消息、计划复用、过期重规划、拦截与得分。它位于右侧上半区，可独立滚动。',
       splitTitle: '可拖动分隔条',
@@ -1219,7 +1233,7 @@ function idx(r, c) { return r * 7 + c; }
 
 function render(s) {
   lastState = s;
-  clearBootTargeting();
+  clearTargeting();
   const youIsMonkey = s.roles.you === 'monkey';
   const ground = parseGround(s.ground);
   const holderIdx = s.holder ? holderCell(s) : -1;
@@ -1295,6 +1309,7 @@ function render(s) {
     <span>${t('target')}</span><b>${t('targetPts', { n: s.target })}</b>`;
 
   turnEl.textContent = t('turnInfo', { turn: s.turn, max: s.max_turn, target: s.target });
+  renderPassBar(s);
   renderItemBar(s);
   syncPadDisabled();
   notifyChanges(s);
@@ -1308,11 +1323,14 @@ function syncPadDisabled() {
   document.querySelectorAll('.padbtn').forEach(b => {
     b.disabled = off || (b.classList.contains('diag') && !youMonkey);
   });
-  document.querySelectorAll('.itembtn').forEach(b => {
+  document.querySelectorAll('.itembtn[data-item]').forEach(b => {
     const item = b.dataset.item;
     const owned = !!s && (invCounts(s.inv)[item] || 0) > 0;
     const noTarget = item === 'boots' && owned && legalBootTargets(s).length === 0;
     b.disabled = off || !owned || noTarget;
+  });
+  document.querySelectorAll('.passbtn').forEach(b => {
+    b.disabled = off || !canPass(s);
   });
 }
 
@@ -1345,12 +1363,82 @@ function legalBootTargets(s) {
   }
   return [...seen.values()];
 }
-function clearBootTargeting() {
-  if (!bootTargeting) return;
-  bootTargeting = false;
-  bootTargets = [];
-  cells.forEach(el => el.classList.remove('boot-target'));
-  document.querySelectorAll('.itembtn[data-item="boots"]').forEach(b => b.classList.remove('armed'));
+function clearTargeting() {
+  if (!targeting) return;
+  targeting = null;
+  targets = [];
+  cells.forEach(el => el.classList.remove('boot-target', 'pass-target'));
+  document.querySelectorAll('.itembtn.armed').forEach(b => b.classList.remove('armed'));
+}
+function armTarget(kind, list, cls, btnSel) {
+  targeting = kind;
+  targets = list;
+  for (const [r, c] of list) {
+    const el = cells[idx(r - 1, c - 1)];
+    if (el) el.classList.add(cls);
+  }
+  const btn = document.querySelector(btnSel);
+  if (btn) btn.classList.add('armed');
+}
+/* Legal targets for the player's pass, mirroring legal_pass/2 in game.pl:
+   a 2-cell throw (0 or 2 cells on each axis) whose landing cell is not the
+   monkey, or a 1-cell handoff to an adjacent human. The monkey cannot pass. */
+function legalPassTargets(s) {
+  if (!s || s.status !== 'playing' || !s.pos || !s.pos.you) return [];
+  if (s.roles.you !== 'human' || s.holder !== 'you') return [];
+  const from = String(s.pos.you).split('-').map(Number);
+  if (from.length !== 2 || from.some(isNaN)) return [];
+  const [fr, fc] = from;
+  const humans = new Set(), monkeys = new Set();
+  for (const who of ['h1', 'h2']) {
+    if (!s.pos[who]) continue;
+    (s.roles[who] === 'monkey' ? monkeys : humans).add(String(s.pos[who]));
+  }
+  const seen = new Map();
+  for (const dr of [-2, 0, 2]) for (const dc of [-2, 0, 2]) {
+    if (!dr && !dc) continue;
+    const r = fr + dr, c = fc + dc;
+    if (r < 1 || r > 7 || c < 1 || c > 7) continue;
+    const key = `${r}-${c}`;
+    if (monkeys.has(key)) continue;
+    seen.set(key, [r, c]);
+  }
+  for (const dr of [-1, 0, 1]) for (const dc of [-1, 0, 1]) {
+    if (!dr && !dc) continue;
+    const r = fr + dr, c = fc + dc;
+    if (r < 1 || r > 7 || c < 1 || c > 7) continue;
+    const key = `${r}-${c}`;
+    if (humans.has(key)) seen.set(key, [r, c]);
+  }
+  return [...seen.values()];
+}
+function canPass(s) {
+  return !!s && s.status === 'playing' && s.roles.you === 'human' && s.holder === 'you'
+    && legalPassTargets(s).length > 0;
+}
+function renderPassBar(s) {
+  if (!passBarEl) return;
+  const isHuman = !!s && s.roles && s.roles.you === 'human';
+  passBarEl.hidden = !isHuman;
+  passBarEl.setAttribute('aria-label', t('passBarLabel'));
+  if (!isHuman) { passBarEl.innerHTML = ''; return; }
+  let tip = t('passLabel');
+  if (s.status === 'playing') {
+    if (s.holder !== 'you') tip = t('passNoBall');
+    else if (!legalPassTargets(s).length) tip = t('passNoTarget');
+    else tip = t('passPickTarget');
+  }
+  passBarEl.innerHTML = `<button class="itembtn passbtn${targeting === 'pass' ? ' armed' : ''}" type="button" title="${escapeHtml(tip)}" aria-label="${escapeHtml(t('passLabel'))}"><span class="sw p">${iconSvg('pass')}</span><span>${escapeHtml(t('passLabel'))}</span></button>`;
+}
+function armPass() {
+  if (mode !== 'interactive' || demoBusy || actionBusy || tourOpen) return;
+  const s = lastState;
+  if (!s || !canPass(s)) return;
+  if (targeting === 'pass') { clearTargeting(); return; }
+  clearTargeting();
+  const list = legalPassTargets(s);
+  if (!list.length) return;
+  armTarget('pass', list, 'pass-target', '.passbtn');
 }
 function renderItemBar(s) {
   if (!itemBarEl) return;
@@ -1364,23 +1452,18 @@ function renderItemBar(s) {
     const cnt = counts[k] > 1 ? `<span class="item-cnt">×${counts[k]}</span>` : '';
     let title = t(ITEM_HINT[k] || k);
     if (k === 'boots') title += ' — ' + t(noTarget ? 'bootsNoTarget' : 'bootsPickTarget');
-    return `<button class="itembtn${k === 'boots' && bootTargeting ? ' armed' : ''}" type="button" data-item="${k}" title="${title}"><span class="sw ${ITEM_SW[k]}">${iconSvg(k)}</span><span>${itemName(k)}</span>${cnt}</button>`;
+    return `<button class="itembtn${k === 'boots' && targeting === 'boots' ? ' armed' : ''}" type="button" data-item="${k}" title="${title}"><span class="sw ${ITEM_SW[k]}">${iconSvg(k)}</span><span>${itemName(k)}</span>${cnt}</button>`;
   }).join('');
 }
 function armBoots() {
   if (mode !== 'interactive' || demoBusy || actionBusy || tourOpen) return;
   const s = lastState;
   if (!s || s.status !== 'playing' || !(invCounts(s.inv).boots || 0)) return;
-  if (bootTargeting) { clearBootTargeting(); return; }
-  bootTargets = legalBootTargets(s);
-  if (!bootTargets.length) return;
-  bootTargeting = true;
-  for (const [r, c] of bootTargets) {
-    const el = cells[idx(r - 1, c - 1)];
-    if (el) el.classList.add('boot-target');
-  }
-  const btn = document.querySelector('.itembtn[data-item="boots"]');
-  if (btn) btn.classList.add('armed');
+  if (targeting === 'boots') { clearTargeting(); return; }
+  clearTargeting();
+  const list = legalBootTargets(s);
+  if (!list.length) return;
+  armTarget('boots', list, 'boot-target', '.itembtn[data-item="boots"]');
 }
 
 /* ------------------------------------------------------- event toasts
@@ -1681,14 +1764,14 @@ function applyPadVisibility() {
 }
 if (padToggle) padToggle.onclick = () => {
   padHidden = !padHidden;
-  clearBootTargeting();
+  clearTargeting();
   try { localStorage.setItem(PAD_KEY, padHidden ? '1' : '0'); } catch (e) {}
   applyPadVisibility();
   fitBoard();
 };
 
 function setMode(m) {
-  clearBootTargeting();
+  clearTargeting();
   mode = m;
   document.querySelectorAll('.mode-btn').forEach(b => {
     const on = b.dataset.mode === m;
@@ -1722,7 +1805,7 @@ function interactiveMove(dir) {
   if (mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
   const s = lastState;
   if (!s || s.status !== 'playing') return;
-  if (bootTargeting) clearBootTargeting();
+  if (targeting) clearTargeting();
   if (isDiagDir(dir) && s.roles.you !== 'monkey') return;   // only the monkey moves diagonally
   const p = toCell(s.pos.you);
   if (!p) return;
@@ -1740,6 +1823,12 @@ document.getElementById('pad').addEventListener('click', e => {
   interactiveMove(btn.dataset.dir);
 });
 
+if (passBarEl) passBarEl.addEventListener('click', e => {
+  const btn = e.target.closest('.passbtn');
+  if (!btn || btn.disabled) return;
+  armPass();
+});
+
 if (itemBarEl) itemBarEl.addEventListener('click', e => {
   const btn = e.target.closest('.itembtn');
   if (!btn || btn.disabled) return;
@@ -1748,19 +1837,22 @@ if (itemBarEl) itemBarEl.addEventListener('click', e => {
   if (mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
   const s = lastState;
   if (!s || s.status !== 'playing') return;
-  clearBootTargeting();
+  clearTargeting();
   submitCmd(`use(${item})`);
 });
 
 if (grid) grid.addEventListener('click', e => {
-  if (!bootTargeting || mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
+  if (!targeting || mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
   const cell = e.target.closest('.cell');
-  if (!cell || !cell.classList.contains('boot-target')) return;
+  if (!cell) return;
+  const cls = targeting === 'boots' ? 'boot-target' : 'pass-target';
+  if (!cell.classList.contains(cls)) return;
   const i = cells.indexOf(cell);
   if (i < 0) return;
   const r = Math.floor(i / 7) + 1, c = (i % 7) + 1;
-  clearBootTargeting();
-  submitCmd(`use(boots,${r},${c})`);
+  const kind = targeting;
+  clearTargeting();
+  submitCmd(kind === 'boots' ? `use(boots,${r},${c})` : `pass(${r},${c})`);
 });
 
 const KEYMAP = { w: 'up', a: 'left', s: 'down', d: 'right',
@@ -1769,7 +1861,7 @@ const KEYMAP = { w: 'up', a: 'left', s: 'down', d: 'right',
 document.addEventListener('keydown', e => {
   if (tourOpen) { if (e.key === 'Escape') endTour(); return; }
   if (e.key === 'Escape') {
-    if (bootTargeting) { clearBootTargeting(); return; }
+    if (targeting) { clearTargeting(); return; }
     closeMenus(); return;
   }
   if (mode !== 'interactive' || demoBusy) return;
@@ -1814,7 +1906,7 @@ function updateDemoBtn() {
 }
 function setDemoBusy(on) {
   demoBusy = on;
-  if (on) { demoAbort = false; hideSuggest(); clearBootTargeting(); }
+  if (on) { demoAbort = false; hideSuggest(); clearTargeting(); }
   document.getElementById('demowin').disabled = on;
   document.getElementById('demolose').disabled = on;
   document.getElementById('demostop').disabled = !on;
