@@ -60,7 +60,9 @@ The page has a dark/light theme (follows the system on first load, remembered
 after a manual toggle), a full-width header with a game-speed button (1x / 2x /
 4x), an English / 中文 switch, a 10-step guide and the **Demo** menu. Command
 mode accepts typed commands with method-template completion; Interactive mode
-uses an on-screen pad or WASD / arrow keys (the pad can be hidden). Output and
+uses an on-screen pad or WASD / arrow keys; when you are the monkey, a second
+2×2 cluster of diagonal buttons (Q / E / Z / C) appears beside the pad for
+8-way moves (the pad can be hidden). Output and
 How to play share the right column with a draggable splitter (double-click to
 reset). Item pickups and scores raise small toasts, a win/lose modal ends the
 game, and `/api/cmd` returns per-character snapshots so the board redraws one

@@ -303,7 +303,9 @@
   #paneCommand{padding:0 2px}
   #paneInteractive{justify-content:center;min-height:0;padding:4px 0}
   #paneInteractive.pad-off{padding:0}
-  .pad{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(2,76px);gap:10px;flex:none}
+  .pad{display:flex;align-items:center;gap:16px;flex:none}
+  .pad-main{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(2,76px);gap:10px}
+  .pad-diag{display:grid;grid-template-columns:repeat(2,76px);grid-template-rows:repeat(2,76px);gap:10px}
   .padbtn{width:76px;height:76px;padding:0;border-radius:14px;background:var(--pad-bg);
     border:1px solid var(--line);color:var(--pad-fg);font-size:30px;font-weight:700;line-height:1;
     display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;
@@ -313,10 +315,15 @@
     border-color:var(--accent);transform:translateY(1px) scale(.94);
     box-shadow:0 0 0 3px var(--input-ring) inset}
   .padbtn:disabled{opacity:.4;cursor:default}
+  .padbtn.diag{font-size:26px}
   .padbtn.up{grid-column:2;grid-row:1}
   .padbtn.left{grid-column:1;grid-row:2}
   .padbtn.down{grid-column:2;grid-row:2}
   .padbtn.right{grid-column:3;grid-row:2}
+  .padbtn.nw{grid-column:1;grid-row:1}
+  .padbtn.ne{grid-column:2;grid-row:1}
+  .padbtn.sw{grid-column:1;grid-row:2}
+  .padbtn.se{grid-column:2;grid-row:2}
 
   /* ----------------------------------------------------------------- inputs */
   input[type=text]{flex:1;background:var(--input-bg);border:1px solid var(--line);border-radius:9px;
@@ -491,10 +498,18 @@
         </div>
         <div class="mode-pane" id="paneInteractive" hidden>
           <div class="pad" id="pad" aria-label="Move pad">
-            <button class="padbtn up" data-dir="up" type="button" title="Up (W / ↑)" aria-label="Move up">↑</button>
-            <button class="padbtn left" data-dir="left" type="button" title="Left (A / ←)" aria-label="Move left">←</button>
-            <button class="padbtn down" data-dir="down" type="button" title="Down (S / ↓)" aria-label="Move down">↓</button>
-            <button class="padbtn right" data-dir="right" type="button" title="Right (D / →)" aria-label="Move right">→</button>
+            <div class="pad-main">
+              <button class="padbtn up" data-dir="up" type="button" title="Up (W / ↑)" aria-label="Move up">↑</button>
+              <button class="padbtn left" data-dir="left" type="button" title="Left (A / ←)" aria-label="Move left">←</button>
+              <button class="padbtn down" data-dir="down" type="button" title="Down (S / ↓)" aria-label="Move down">↓</button>
+              <button class="padbtn right" data-dir="right" type="button" title="Right (D / →)" aria-label="Move right">→</button>
+            </div>
+            <div class="pad-diag" id="padDiag" aria-label="Diagonal moves" hidden>
+              <button class="padbtn diag nw" data-dir="nw" type="button" title="Up-left (Q)" aria-label="Move up-left">↖</button>
+              <button class="padbtn diag ne" data-dir="ne" type="button" title="Up-right (E)" aria-label="Move up-right">↗</button>
+              <button class="padbtn diag sw" data-dir="sw" type="button" title="Down-left (Z)" aria-label="Move down-left">↙</button>
+              <button class="padbtn diag se" data-dir="se" type="button" title="Down-right (C)" aria-label="Move down-right">↘</button>
+            </div>
           </div>
         </div>
       </div>
@@ -543,6 +558,7 @@ const modeSwitch = document.getElementById('modeSwitch');
 const paneCommand = document.getElementById('paneCommand');
 const paneInteractive = document.getElementById('paneInteractive');
 const padEl = document.getElementById('pad');
+const padDiagEl = document.getElementById('padDiag');
 const padToggle = document.getElementById('padToggle');
 const boardboxEl = document.getElementById('boardbox');
 const sideEl = document.getElementById('side');
@@ -701,7 +717,7 @@ const I18N = {
     newGame: 'New game',
     hidePad: 'Hide buttons',
     showPad: 'Show buttons',
-    padToggleTitle: 'Hide the arrow buttons and control with WASD / arrow keys',
+    padToggleTitle: 'Hide the arrow buttons and control with WASD / arrow keys (Q E Z C for diagonals as the monkey)',
     cmdPlaceholder: 'Type a command, e.g. move(4,3) / pass(4,5) / use(golden)',
     run: 'Run',
     hintWait: 'Do nothing this turn',
@@ -742,7 +758,7 @@ const I18N = {
       cmdTitle: 'Command mode',
       cmdText: 'Command mode sends one typed action per turn: <code>move(R,C)</code>, <code>pass(R,C)</code>, <code>wait</code>, <code>use(golden)</code>, <code>use(feint)</code> or <code>use(boots,R,C)</code>. Press Enter or click Run. Use “New game” to restart at any time.',
       padTitle: 'Interactive mode',
-      padText: 'Interactive mode replaces typing with a move pad: click the arrows, or press <b>W A S D</b> / <b>↑ ← ↓ →</b> on the keyboard to move one cell. Use “Hide buttons” to hide the pad and keep playing with the keyboard; the board then gets the extra space. Switch back to Command when you want to pass or use an item.',
+      padText: 'Interactive mode replaces typing with a move pad: click the arrows, or press <b>W A S D</b> / <b>↑ ← ↓ →</b> on the keyboard to move one cell. When you are the monkey, the four corner buttons unlock for diagonal moves — click them or press <b>Q E Z C</b>. Use “Hide buttons” to hide the pad and keep playing with the keyboard; the board then gets the extra space. Switch back to Command when you want to pass or use an item.',
       logTitle: 'Output log',
       logText: 'Every command and the game’s reply appear in this panel — including the AI’s planning messages, plan reuse, obsolete plans, interceptions and scoring. It fills the upper part of the right column and scrolls on its own.',
       splitTitle: 'Drag the divider',
@@ -808,7 +824,7 @@ const I18N = {
     newGame: '新游戏',
     hidePad: '隐藏按钮',
     showPad: '显示按钮',
-    padToggleTitle: '隐藏方向按钮，使用 WASD / 方向键操控',
+    padToggleTitle: '隐藏方向按钮，使用 WASD / 方向键操控（猴子可用 Q E Z C 斜走）',
     cmdPlaceholder: '输入指令，例如 move(4,3) / pass(4,5) / use(golden)',
     run: '执行',
     hintWait: '本回合什么也不做',
@@ -849,7 +865,7 @@ const I18N = {
       cmdTitle: '指令模式',
       cmdText: '指令模式每回合输入一条指令：<code>move(R,C)</code>、<code>pass(R,C)</code>、<code>wait</code>、<code>use(golden)</code>、<code>use(feint)</code> 或 <code>use(boots,R,C)</code>。按回车或点击“执行”。随时可用“新游戏”重开。',
       padTitle: '交互模式',
-      padText: '交互模式用方向按钮代替输入：点击箭头，或按键盘 <b>W A S D</b> / <b>↑ ← ↓ →</b> 移动一格。点击“隐藏按钮”可以收起方向按钮，继续用键盘操作，棋盘会占用多出来的空间。需要传球或使用道具时切回指令模式。',
+      padText: '交互模式用方向按钮代替输入：点击箭头，或按键盘 <b>W A S D</b> / <b>↑ ← ↓ →</b> 移动一格。当你是猴子时，四个角的方向按钮会解锁，可以点击或按 <b>Q E Z C</b> 斜向移动。点击“隐藏按钮”可以收起方向按钮，继续用键盘操作，棋盘会占用多出来的空间。需要传球或使用道具时切回指令模式。',
       logTitle: '输出日志',
       logText: '每条指令和游戏回复都会显示在这里，包括 AI 的规划消息、计划复用、过期重规划、拦截与得分。它位于右侧上半区，可独立滚动。',
       splitTitle: '可拖动分隔条',
@@ -1230,7 +1246,11 @@ function render(s) {
 function syncPadDisabled() {
   const s = lastState;
   const off = demoBusy || actionBusy || !s || s.status !== 'playing';
-  document.querySelectorAll('.padbtn').forEach(b => { b.disabled = off; });
+  const youMonkey = !!s && s.roles.you === 'monkey';
+  if (padDiagEl) padDiagEl.hidden = !youMonkey;
+  document.querySelectorAll('.padbtn').forEach(b => {
+    b.disabled = off || (b.classList.contains('diag') && !youMonkey);
+  });
 }
 
 /* ------------------------------------------------------- event toasts
@@ -1509,7 +1529,10 @@ async function startNewGame() {
 document.getElementById('newgame').onclick = startNewGame;
 
 /* ------------------------------------------------------- interactive mode */
-const DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
+const DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1],
+               nw: [-1, -1], ne: [-1, 1], sw: [1, -1], se: [1, 1] };
+const DIAG_DIRS = ['nw', 'ne', 'sw', 'se'];
+const isDiagDir = d => DIAG_DIRS.includes(d);
 
 function updatePadToggle() {
   if (!padToggle) return;
@@ -1567,6 +1590,7 @@ function interactiveMove(dir) {
   if (mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
   const s = lastState;
   if (!s || s.status !== 'playing') return;
+  if (isDiagDir(dir) && s.roles.you !== 'monkey') return;   // only the monkey moves diagonally
   const p = toCell(s.pos.you);
   if (!p) return;
   const d = DIRS[dir];
@@ -1584,6 +1608,7 @@ document.getElementById('pad').addEventListener('click', e => {
 });
 
 const KEYMAP = { w: 'up', a: 'left', s: 'down', d: 'right',
+                 q: 'nw', e: 'ne', z: 'sw', c: 'se',
                  arrowup: 'up', arrowleft: 'left', arrowdown: 'down', arrowright: 'right' };
 document.addEventListener('keydown', e => {
   if (tourOpen) { if (e.key === 'Escape') endTour(); return; }
@@ -1640,9 +1665,7 @@ function setDemoBusy(on) {
   if (padToggle) padToggle.disabled = on;
   const endNewBtn = document.getElementById('endNew');
   if (endNewBtn) endNewBtn.disabled = on;
-  document.querySelectorAll('.padbtn').forEach(b => {
-    b.disabled = on || !lastState || lastState.status !== 'playing';
-  });
+  syncPadDisabled();
   cmdEl.disabled = on;
   document.getElementById('send').disabled = on;
   updateDemoBtn();
