@@ -95,6 +95,13 @@ width, the move pad shrinks to 56 px (48 px at 360 px and below), and the Pass
 and item buttons wrap under the pad; the board padding is reduced as well.
 Interface text cannot be selected with the mouse (the command box stays
 selectable for editing); cards, cells and scrollbars share the theme colours.
+When a command or an interactive action breaks a rule, the page explains why
+with a red toast at the top (and a red shake on the command box, move pad or
+cell): illegal command syntax, off-board or occupied targets, a human trying a
+diagonal, passing without the ball, using an item that is not held or has no
+legal target, clicking a cell that is not highlighted, and moves after the game
+is over. Rejected commands keep their text in the command box; the Output log
+still shows the server's original reply.
 
 The **Demo** menu has two entries. Both type a whole game into the command box
 one command at a time and can be stopped halfway; neither writes

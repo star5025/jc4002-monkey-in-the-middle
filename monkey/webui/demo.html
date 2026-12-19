@@ -103,7 +103,7 @@
   @media (prefers-reduced-motion:reduce){
     html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after{transition:none}
     body > .app, body > #tourOverlay{transition:none}
-    .menu:not([hidden]){animation:none}
+    .menu:not([hidden]),.cmd-field.shake,.padbtn.denied,.cell.denied{animation:none}
   }
   .app{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0}
   .wrap{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 12px var(--side-w,380px);gap:0;padding:12px 16px 16px}
@@ -322,6 +322,10 @@
   .toast.item .t-ic{background:var(--cell-item-bg);color:var(--item-fg);box-shadow:inset 0 0 0 2px var(--item-gold)}
   .toast.item.boots .t-ic{box-shadow:inset 0 0 0 2px var(--item-boots)}
   .toast.item.feint .t-ic{box-shadow:inset 0 0 0 2px var(--item-feint)}
+  .toast.error{border-color:var(--red)}
+  .toast.error .t-ic{background:var(--badge-lose-bg);color:var(--badge-lose-fg);font-size:14px}
+  .error-toast-wrap{position:fixed;left:0;right:0;top:72px;z-index:75;display:flex;flex-direction:column;
+    align-items:center;gap:8px;padding:0 12px;pointer-events:none}
   @keyframes toastIn{from{opacity:0;transform:translateY(-14px) scale(.9)}to{opacity:1;transform:none}}
   @keyframes toastOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-10px) scale(.96)}}
 
@@ -354,6 +358,8 @@
     box-shadow:0 0 0 3px var(--input-ring) inset}
   .padbtn:disabled{opacity:.4;cursor:default}
   .padbtn.diag{font-size:26px}
+  .padbtn.denied{border-color:var(--red);color:var(--red);animation:padDeny .32s ease}
+  @keyframes padDeny{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
   .padbtn.up{grid-column:2;grid-row:1}
   .padbtn.left{grid-column:1;grid-row:2}
   .padbtn.down{grid-column:2;grid-row:2}
@@ -373,11 +379,16 @@
     box-shadow:0 0 0 3px var(--input-ring) inset}
   .itembtn.armed:hover{background:var(--accent-hover)}
   .itembtn:disabled{opacity:.4;cursor:default}
+  .itembtn.unavailable{opacity:.4;cursor:not-allowed}
+  .itembtn.unavailable:hover:not(:disabled){background:var(--pad-bg)}
+  .itembtn.unavailable:active:not(:disabled){background:var(--pad-bg);color:var(--pad-fg);border-color:var(--line);transform:none;box-shadow:none}
   .itembtn .sw{margin-right:0;flex:none}
   .itembtn .item-cnt{font-size:11px;font-weight:700;opacity:.85;margin-left:2px}
   .cell.boot-target,.cell.pass-target{cursor:pointer;outline:2px solid var(--accent);outline-offset:-3px}
   .cell.boot-target:hover,.cell.pass-target:hover{filter:brightness(1.14)}
   .cell.boot-target:active,.cell.pass-target:active{transform:scale(.95)}
+  .cell.denied{outline:2px solid var(--red);outline-offset:-3px;animation:cellDeny .32s ease}
+  @keyframes cellDeny{0%,100%{transform:scale(1)}30%{transform:scale(.94)}60%{transform:scale(1.03)}80%{transform:scale(.98)}}
 
   /* ----------------------------------------------------------------- inputs */
   input[type=text]{flex:1;background:var(--input-bg);border:1px solid var(--line);border-radius:9px;
@@ -396,6 +407,9 @@
 
   /* ------------------------------------------------------ command autocomplete */
   .cmd-field{position:relative;flex:1;min-width:0;display:flex}
+  .cmd-field.shake{animation:inputShake .32s ease}
+  .cmd-field.shake input{border-color:var(--red);box-shadow:0 0 0 2px rgba(224,108,108,.22)}
+  @keyframes inputShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
   .cmd-field input{flex:1;min-width:0}
   .suggest{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:60;
     background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;
@@ -497,6 +511,7 @@
     .padbtn.diag{font-size:20px}
     .item-bar,.pass-bar{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px;flex:0 1 auto;max-width:100%}
     .itembtn{height:44px;min-width:0;flex:1 1 auto;max-width:180px;justify-content:center;padding:0 12px}
+    .error-toast-wrap{top:104px}
     .tour-card{bottom:12px;padding:12px 14px}
     .tour-actions{gap:6px}
     .tour-actions button{padding:7px 11px}
@@ -641,6 +656,8 @@
     </div>
   </div>
 </div>
+
+<div id="errorToastWrap" class="error-toast-wrap" aria-live="assertive"></div>
 
 <!-- tour overlay -->
 <div id="tourOverlay" class="tour-overlay" hidden>
@@ -816,6 +833,25 @@ const I18N = {
     toastScoreYou: 'You scored +{delta}',
     toastScoreOther: '{who} scored +{delta}',
     newGameError: 'Could not start a new game: {msg}',
+    errEmptyCmd: 'Type a command first.',
+    errMove: 'Cannot move there — the target cell must be free (monkey moves 8 ways, humans 4).',
+    errOffBoard: 'Cannot move there — that cell is off the board.',
+    errOccupied: 'Cannot move there — that cell is already occupied.',
+    errDiagHuman: 'Humans move 4 ways; only the monkey can move diagonally.',
+    errMonkeyPass: 'The monkey cannot pass — it can only chase and intercept.',
+    errPass: 'Cannot pass: no ball in hand, or the target is not a legal throw.',
+    errBootsTarget: 'Boots need a target cell: use(boots,R,C) (the item was not used).',
+    errNoItem: 'No {item} in the bag.',
+    errBootsMove: 'Boots move 2 cells and the path must be clear.',
+    errUnknown: 'Unknown command. Try wait, move(R,C), pass(R,C), use(golden|feint|boots,R,C) or quit.',
+    errUnbound: 'Fill in every argument, e.g. move(4,3) instead of move(R,C).',
+    errGameOver: 'This game is over — press “New game” to play again.',
+    errPickHighlighted: 'Pick a highlighted cell (press Esc to cancel).',
+    errPassNoBall: 'You need the ball to pass.',
+    errPassNoTarget: 'No legal pass target from here.',
+    errBootsNoTarget: 'No legal target cell for the boots right now.',
+    errNetwork: 'Request failed: {msg}',
+    errInternal: 'The backend hit an error — see the output log.',
     output: 'Output',
     turnInfo: 'Turn {turn} / {max} · target {target}',
     you: 'You',
@@ -933,6 +969,25 @@ const I18N = {
     toastScoreYou: '你得分 +{delta}',
     toastScoreOther: '{who} 得分 +{delta}',
     newGameError: '无法开始新游戏：{msg}',
+    errEmptyCmd: '请先输入指令。',
+    errMove: '无法移动到该格：目标格必须为空（猴子可走 8 个方向，人类可走 4 个方向）。',
+    errOffBoard: '无法移动：目标格超出棋盘范围。',
+    errOccupied: '无法移动：该格已被其他角色占据。',
+    errDiagHuman: '人类只能走 4 个方向，只有猴子可以斜走。',
+    errMonkeyPass: '猴子不能传球，只能追赶和拦截。',
+    errPass: '无法传球：手中无球，或目标不是合法的传球位置。',
+    errBootsTarget: '靴子需要指定目标格：use(boots,R,C)（道具未被消耗）。',
+    errNoItem: '背包里没有{item}。',
+    errBootsMove: '靴子只能移动 2 格，且路径必须畅通。',
+    errUnknown: '无法识别的指令。可用：wait、move(R,C)、pass(R,C)、use(golden|feint|boots,R,C)、quit。',
+    errUnbound: '请补全指令参数，例如用 move(4,3) 代替 move(R,C)。',
+    errGameOver: '游戏已结束——请点击“新游戏”重新开始。',
+    errPickHighlighted: '请点击高亮的合法格子（按 Esc 取消）。',
+    errPassNoBall: '需要持球才能传球。',
+    errPassNoTarget: '当前位置没有合法的传球目标。',
+    errBootsNoTarget: '当前没有可用靴子落脚的格子。',
+    errNetwork: '请求失败：{msg}',
+    errInternal: '后端发生错误，请查看输出日志。',
     output: '输出',
     turnInfo: '回合 {turn} / {max} · 目标 {target}',
     you: '你',
@@ -1566,10 +1621,16 @@ function syncPadDisabled() {
     const item = b.dataset.item;
     const owned = !!s && (invCounts(s.inv)[item] || 0) > 0;
     const noTarget = item === 'boots' && owned && legalBootTargets(s).length === 0;
-    b.disabled = off || !owned || noTarget;
+    const blocked = !owned || noTarget;
+    b.disabled = off;                       // only busy/game-over blocks clicks;
+    b.classList.toggle('unavailable', blocked);   // rule-blocked buttons explain themselves
+    b.setAttribute('aria-disabled', blocked ? 'true' : 'false');
   });
   document.querySelectorAll('.passbtn').forEach(b => {
-    b.disabled = off || !canPass(s);
+    const blocked = !canPass(s);
+    b.disabled = off;
+    b.classList.toggle('unavailable', blocked);
+    b.setAttribute('aria-disabled', blocked ? 'true' : 'false');
   });
 }
 
@@ -1739,6 +1800,60 @@ function showToast(kind, cls, icon, text, ms) {
     setTimeout(() => el.remove(), Math.max(80, Math.round(280 / speed)));
   }, ms || Math.max(1000, Math.round(2400 / speed)));
 }
+const errorToastWrapEl = document.getElementById('errorToastWrap');
+let lastErrMsg = '', lastErrAt = 0;
+function showErrorToast(msg) {
+  if (!msg || !errorToastWrapEl) return;
+  const now = Date.now();
+  if (msg === lastErrMsg && now - lastErrAt < 600) return;   // avoid spam on repeated presses
+  lastErrMsg = msg; lastErrAt = now;
+  while (errorToastWrapEl.children.length >= 2) errorToastWrapEl.firstChild.remove();
+  const el = document.createElement('div');
+  el.className = 'toast error';
+  const ic = document.createElement('span');
+  ic.className = 't-ic';
+  ic.textContent = '!';
+  const tx = document.createElement('span');
+  tx.className = 't-tx';
+  tx.textContent = msg;
+  el.append(ic, tx);
+  errorToastWrapEl.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('leaving');
+    setTimeout(() => el.remove(), 260);
+  }, 2800);
+}
+function clearErrorToasts() {
+  if (errorToastWrapEl) errorToastWrapEl.innerHTML = '';
+  lastErrMsg = ''; lastErrAt = 0;
+}
+/* Map a backend rejection log to a short localised rule message. */
+function commandFailureText(log) {
+  const L = String(log || '');
+  if (!L) return null;
+  if (/This game is over/i.test(L)) return t('errGameOver');
+  if (/Cannot move there/i.test(L)) return t('errMove');
+  if (/monkey cannot pass/i.test(L)) return t('errMonkeyPass');
+  if (/Cannot pass:/i.test(L)) return t('errPass');
+  if (/Boots need a target/i.test(L)) return t('errBootsTarget');
+  const noItem = /No (\w+) in the bag/i.exec(L);
+  if (noItem) return t('errNoItem', { item: itemName(noItem[1]) });
+  if (/Boots only move/i.test(L)) return t('errBootsMove');
+  if (/Unbound variables/i.test(L)) return t('errUnbound');
+  if (/internal error/i.test(L)) return t('errInternal');
+  if (/Unknown command|did nothing|bad syntax|no command received/i.test(L)) return t('errUnknown');
+  return null;
+}
+let cmdShakeTimer = null;
+function shakeCmdField() {
+  const f = document.querySelector('.cmd-field');
+  if (!f) return;
+  f.classList.remove('shake');
+  void f.offsetWidth;
+  f.classList.add('shake');
+  clearTimeout(cmdShakeTimer);
+  cmdShakeTimer = setTimeout(() => f.classList.remove('shake'), 380);
+}
 function notifyChanges(s) {
   const prev = toastPrev;
   toastPrev = s;
@@ -1853,7 +1968,7 @@ async function playSteps(d) {
 
 /* --------------------------------------------------------------- commands */
 async function submitCmd(text) {
-  if (actionBusy) return;
+  if (actionBusy) return true;
   actionBusy = true;
   syncPadDisabled();
   appendLog('> ' + text);
@@ -1861,8 +1976,19 @@ async function submitCmd(text) {
     const d = await api('/api/cmd', { cmd: text });
     await playSteps(d);
     if (d.log) appendLog(d.log.trim());
+    const err = commandFailureText(d.log);
+    if (err) {
+      showErrorToast(err);
+      if (mode === 'command' && !demoBusy) shakeCmdField();
+      return false;
+    }
+    clearErrorToasts();
+    return true;
   } catch (e) {
     appendLog('Error: ' + e.message);
+    showErrorToast(t('errNetwork', { msg: e.message }));
+    if (mode === 'command' && !demoBusy) shakeCmdField();
+    return false;
   } finally {
     actionBusy = false;
     syncPadDisabled();
@@ -1870,11 +1996,13 @@ async function submitCmd(text) {
 }
 
 async function send() {
+  if (actionBusy) return;
   const text = cmdEl.value.trim();
-  if (!text) return;
+  if (!text) { showErrorToast(t('errEmptyCmd')); shakeCmdField(); cmdEl.focus(); return; }
   hideSuggest();
   cmdEl.value = '';
-  await submitCmd(text);
+  const ok = await submitCmd(text);
+  if (ok === false && !cmdEl.value) { cmdEl.value = text; cmdEl.focus(); }
 }
 
 document.getElementById('send').onclick = send;
@@ -1974,9 +2102,13 @@ async function startNewGame() {
   try {
     const d = await api('/api/new', {});
     endDismissedKey = null;
+    clearErrorToasts();
     render(d.state);
     appendLog(d.log.trim());
-  } catch (e) { appendLog(t('newGameError', { msg: e.message })); }
+  } catch (e) {
+    appendLog(t('newGameError', { msg: e.message }));
+    showErrorToast(t('errNetwork', { msg: e.message }));
+  }
 }
 document.getElementById('newgame').onclick = startNewGame;
 
@@ -2040,18 +2172,47 @@ function flashPad(dir) {
   padFlashTimers[dir] = setTimeout(() => btn.classList.remove('pressed'), 150);
 }
 
+const padDenyTimers = {};
+function denyPad(dir) {
+  const btn = document.querySelector(`.padbtn[data-dir="${dir}"]`);
+  if (!btn) return;
+  btn.classList.remove('pressed', 'denied');
+  void btn.offsetWidth;
+  btn.classList.add('denied');
+  clearTimeout(padDenyTimers[dir]);
+  padDenyTimers[dir] = setTimeout(() => btn.classList.remove('denied'), 380);
+}
 function interactiveMove(dir) {
   if (mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
   const s = lastState;
-  if (!s || s.status !== 'playing') return;
-  if (targeting) clearTargeting();
-  if (isDiagDir(dir) && s.roles.you !== 'monkey') return;   // only the monkey moves diagonally
+  if (!s) return;
+  if (s.status !== 'playing') {
+    showErrorToast(t('errGameOver'));
+    denyPad(dir);
+    return;
+  }
+  if (isDiagDir(dir) && s.roles.you !== 'monkey') {
+    showErrorToast(t('errDiagHuman'));   // only the monkey moves diagonally
+    denyPad(dir);
+    return;
+  }
   const p = toCell(s.pos.you);
   if (!p) return;
   const d = DIRS[dir];
   if (!d) return;
   const nr = p[0] + d[0], nc = p[1] + d[1];
-  if (nr < 1 || nr > 7 || nc < 1 || nc > 7) return;   // off the board: ignore
+  if (nr < 1 || nr > 7 || nc < 1 || nc > 7) {
+    showErrorToast(t('errOffBoard'));
+    denyPad(dir);
+    return;
+  }
+  const occ = new Set([s.pos.you, s.pos.h1, s.pos.h2].filter(Boolean));
+  if (occ.has(`${nr}-${nc}`)) {
+    showErrorToast(t('errOccupied'));
+    denyPad(dir);
+    return;
+  }
+  if (targeting) clearTargeting();
   submitCmd(`move(${nr},${nc})`);
 }
 
@@ -2065,6 +2226,11 @@ document.getElementById('pad').addEventListener('click', e => {
 if (passBarEl) passBarEl.addEventListener('click', e => {
   const btn = e.target.closest('.passbtn');
   if (!btn || btn.disabled) return;
+  if (btn.classList.contains('unavailable')) {
+    const s = lastState;
+    showErrorToast(t(s && s.holder !== 'you' ? 'errPassNoBall' : 'errPassNoTarget'));
+    return;
+  }
   armPass();
 });
 
@@ -2072,6 +2238,10 @@ if (itemBarEl) itemBarEl.addEventListener('click', e => {
   const btn = e.target.closest('.itembtn');
   if (!btn || btn.disabled) return;
   const item = btn.dataset.item;
+  if (btn.classList.contains('unavailable')) {
+    if (item === 'boots') showErrorToast(t('errBootsNoTarget'));
+    return;
+  }
   if (item === 'boots') { armBoots(); return; }
   if (mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
   const s = lastState;
@@ -2085,7 +2255,14 @@ if (grid) grid.addEventListener('click', e => {
   const cell = e.target.closest('.cell');
   if (!cell) return;
   const cls = targeting === 'boots' ? 'boot-target' : 'pass-target';
-  if (!cell.classList.contains(cls)) return;
+  if (!cell.classList.contains(cls)) {
+    showErrorToast(t('errPickHighlighted'));
+    cell.classList.remove('denied');
+    void cell.offsetWidth;
+    cell.classList.add('denied');
+    setTimeout(() => cell.classList.remove('denied'), 380);
+    return;
+  }
   const i = cells.indexOf(cell);
   if (i < 0) return;
   const r = Math.floor(i / 7) + 1, c = (i % 7) + 1;
