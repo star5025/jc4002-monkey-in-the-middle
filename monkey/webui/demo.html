@@ -324,6 +324,20 @@
   .padbtn.ne{grid-column:2;grid-row:1}
   .padbtn.sw{grid-column:1;grid-row:2}
   .padbtn.se{grid-column:2;grid-row:2}
+  .item-bar{display:flex;flex-direction:column;gap:8px;flex:none}
+  .itembtn{height:48px;min-width:136px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;
+    border-radius:12px;background:var(--pad-bg);border:1px solid var(--line);color:var(--pad-fg);
+    font-size:13px;font-weight:600;cursor:pointer;user-select:none;
+    transition:background .12s,transform .08s,box-shadow .12s,color .12s,border-color .12s}
+  .itembtn:hover:not(:disabled){background:var(--pad-bg-hover)}
+  .itembtn:active:not(:disabled),.itembtn.armed{background:var(--accent);color:var(--accent-fg);
+    border-color:var(--accent);transform:translateY(1px) scale(.97);
+    box-shadow:0 0 0 3px var(--input-ring) inset}
+  .itembtn.armed:hover{background:var(--accent-hover)}
+  .itembtn:disabled{opacity:.4;cursor:default}
+  .itembtn .sw{margin-right:0;flex:none}
+  .itembtn .item-cnt{font-size:11px;font-weight:700;opacity:.85;margin-left:2px}
+  .cell.boot-target{cursor:pointer;outline:2px solid var(--accent);outline-offset:-3px}
 
   /* ----------------------------------------------------------------- inputs */
   input[type=text]{flex:1;background:var(--input-bg);border:1px solid var(--line);border-radius:9px;
@@ -511,6 +525,7 @@
               <button class="padbtn diag se" data-dir="se" type="button" title="Down-right (C)" aria-label="Move down-right">↘</button>
             </div>
           </div>
+          <div class="item-bar" id="itemBar" aria-label="Use items" hidden></div>
         </div>
       </div>
     </div>
@@ -559,6 +574,7 @@ const paneCommand = document.getElementById('paneCommand');
 const paneInteractive = document.getElementById('paneInteractive');
 const padEl = document.getElementById('pad');
 const padDiagEl = document.getElementById('padDiag');
+const itemBarEl = document.getElementById('itemBar');
 const padToggle = document.getElementById('padToggle');
 const boardboxEl = document.getElementById('boardbox');
 const sideEl = document.getElementById('side');
@@ -572,12 +588,16 @@ const langMenu = document.getElementById('langMenu');
 const ITEM_GLYPH = { golden: 'G', boots: 'B', feint: 'F' };
 const ITEM_CLASS = { golden: 'golden', boots: 'boots', feint: 'feint' };
 const ITEM_NAME_KEY = { golden: 'itemGolden', boots: 'itemBoots', feint: 'itemFeint' };
+const ITEM_SW = { golden: 'g', boots: 'b', feint: 'f' };
+const ITEM_HINT = { golden: 'hintUseGolden', feint: 'hintUseFeint', boots: 'hintUseBoots' };
 
 let lastState = null;
 let mode = 'command';
 let actionBusy = false;
 let demoBusy = false, demoAbort = false;
 let tourOpen = false;
+let bootTargeting = false;
+let bootTargets = [];
 let currentLang = 'en';
 let suggestItems = [];
 let suggestIdx = -1;
@@ -749,6 +769,9 @@ const I18N = {
     itemGolden: 'golden',
     itemBoots: 'boots',
     itemFeint: 'feint',
+    itemBarLabel: 'Use items',
+    bootsPickTarget: 'click a highlighted cell to jump there (Esc or click again to cancel)',
+    bootsNoTarget: 'no legal target cell right now',
     helpsHtml: HELPS_EN,
     tour: {
       boardTitle: 'The board',
@@ -758,7 +781,7 @@ const I18N = {
       cmdTitle: 'Command mode',
       cmdText: 'Command mode sends one typed action per turn: <code>move(R,C)</code>, <code>pass(R,C)</code>, <code>wait</code>, <code>use(golden)</code>, <code>use(feint)</code> or <code>use(boots,R,C)</code>. Press Enter or click Run. Use “New game” to restart at any time.',
       padTitle: 'Interactive mode',
-      padText: 'Interactive mode replaces typing with a move pad: click the arrows, or press <b>W A S D</b> / <b>↑ ← ↓ →</b> on the keyboard to move one cell. When you are the monkey, the four corner buttons unlock for diagonal moves — click them or press <b>Q E Z C</b>. Use “Hide buttons” to hide the pad and keep playing with the keyboard; the board then gets the extra space. Switch back to Command when you want to pass or use an item.',
+      padText: 'Interactive mode replaces typing with a move pad: click the arrows, or press <b>W A S D</b> / <b>↑ ← ↓ →</b> on the keyboard to move one cell. When you are the monkey, the four corner buttons unlock for diagonal moves — click them or press <b>Q E Z C</b>. Items in your bag appear as buttons beside the pad: click golden or feint to use them, or click boots and then a highlighted cell to jump. Use “Hide buttons” to hide the pad and keep playing with the keyboard; the board then gets the extra space. Switch back to Command when you want to pass.',
       logTitle: 'Output log',
       logText: 'Every command and the game’s reply appear in this panel — including the AI’s planning messages, plan reuse, obsolete plans, interceptions and scoring. It fills the upper part of the right column and scrolls on its own.',
       splitTitle: 'Drag the divider',
@@ -856,6 +879,9 @@ const I18N = {
     itemGolden: '金球',
     itemBoots: '靴子',
     itemFeint: '假动作',
+    itemBarLabel: '使用道具',
+    bootsPickTarget: '点击高亮格子跳到该处（Esc 或再次点击取消）',
+    bootsNoTarget: '当前没有可落脚的格子',
     helpsHtml: HELPS_ZH,
     tour: {
       boardTitle: '棋盘',
@@ -865,7 +891,7 @@ const I18N = {
       cmdTitle: '指令模式',
       cmdText: '指令模式每回合输入一条指令：<code>move(R,C)</code>、<code>pass(R,C)</code>、<code>wait</code>、<code>use(golden)</code>、<code>use(feint)</code> 或 <code>use(boots,R,C)</code>。按回车或点击“执行”。随时可用“新游戏”重开。',
       padTitle: '交互模式',
-      padText: '交互模式用方向按钮代替输入：点击箭头，或按键盘 <b>W A S D</b> / <b>↑ ← ↓ →</b> 移动一格。当你是猴子时，四个角的方向按钮会解锁，可以点击或按 <b>Q E Z C</b> 斜向移动。点击“隐藏按钮”可以收起方向按钮，继续用键盘操作，棋盘会占用多出来的空间。需要传球或使用道具时切回指令模式。',
+      padText: '交互模式用方向按钮代替输入：点击箭头，或按键盘 <b>W A S D</b> / <b>↑ ← ↓ →</b> 移动一格。当你是猴子时，四个角的方向按钮会解锁，可以点击或按 <b>Q E Z C</b> 斜向移动。背包里的道具会显示在方向按钮旁边的道具按钮中：点击金球或假动作直接使用；点击靴子后再点击高亮格子跳到该处。点击“隐藏按钮”可以收起方向按钮，继续用键盘操作，棋盘会占用多出来的空间。需要传球时切回指令模式。',
       logTitle: '输出日志',
       logText: '每条指令和游戏回复都会显示在这里，包括 AI 的规划消息、计划复用、过期重规划、拦截与得分。它位于右侧上半区，可独立滚动。',
       splitTitle: '可拖动分隔条',
@@ -1164,6 +1190,7 @@ function idx(r, c) { return r * 7 + c; }
 
 function render(s) {
   lastState = s;
+  clearBootTargeting();
   const youIsMonkey = s.roles.you === 'monkey';
   const ground = parseGround(s.ground);
   const holderIdx = s.holder ? holderCell(s) : -1;
@@ -1239,6 +1266,7 @@ function render(s) {
     <span>${t('target')}</span><b>${t('targetPts', { n: s.target })}</b>`;
 
   turnEl.textContent = t('turnInfo', { turn: s.turn, max: s.max_turn, target: s.target });
+  renderItemBar(s);
   syncPadDisabled();
   notifyChanges(s);
   syncEndModal(s);
@@ -1251,6 +1279,79 @@ function syncPadDisabled() {
   document.querySelectorAll('.padbtn').forEach(b => {
     b.disabled = off || (b.classList.contains('diag') && !youMonkey);
   });
+  document.querySelectorAll('.itembtn').forEach(b => {
+    const item = b.dataset.item;
+    const owned = !!s && (invCounts(s.inv)[item] || 0) > 0;
+    const noTarget = item === 'boots' && owned && legalBootTargets(s).length === 0;
+    b.disabled = off || !owned || noTarget;
+  });
+}
+
+/* ------------------------------------------------- interactive item buttons
+   Items in the player's bag become buttons beside the move pad. Golden and
+   feint are one-click actions; boots arms a target mode and highlights the
+   cells reachable by two legal steps with a clear middle (same rule as
+   legal_boot_move/2 in game.pl). */
+function legalBootTargets(s) {
+  if (!s || s.status !== 'playing' || !s.pos || !s.pos.you) return [];
+  const from = String(s.pos.you).split('-').map(Number);
+  if (from.length !== 2 || from.some(isNaN)) return [];
+  const dirs = s.roles.you === 'monkey'
+    ? [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]
+    : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const occ = new Set([s.pos.you, s.pos.h1, s.pos.h2]);
+  const seen = new Map();
+  for (const [dr1, dc1] of dirs) {
+    const mr = from[0] + dr1, mc = from[1] + dc1;
+    if (mr < 1 || mr > 7 || mc < 1 || mc > 7) continue;
+    if (occ.has(`${mr}-${mc}`)) continue;
+    for (const [dr2, dc2] of dirs) {
+      const tr = mr + dr2, tc = mc + dc2;
+      if (tr < 1 || tr > 7 || tc < 1 || tc > 7) continue;
+      if (tr === from[0] && tc === from[1]) continue;
+      const key = `${tr}-${tc}`;
+      if (occ.has(key)) continue;
+      seen.set(key, [tr, tc]);
+    }
+  }
+  return [...seen.values()];
+}
+function clearBootTargeting() {
+  if (!bootTargeting) return;
+  bootTargeting = false;
+  bootTargets = [];
+  cells.forEach(el => el.classList.remove('boot-target'));
+  document.querySelectorAll('.itembtn[data-item="boots"]').forEach(b => b.classList.remove('armed'));
+}
+function renderItemBar(s) {
+  if (!itemBarEl) return;
+  const counts = invCounts(s.inv);
+  const kinds = ['golden', 'feint', 'boots'].filter(k => counts[k]);
+  itemBarEl.hidden = !kinds.length;
+  itemBarEl.setAttribute('aria-label', t('itemBarLabel'));
+  if (!kinds.length) { itemBarEl.innerHTML = ''; return; }
+  const noTarget = legalBootTargets(s).length === 0;
+  itemBarEl.innerHTML = kinds.map(k => {
+    const cnt = counts[k] > 1 ? `<span class="item-cnt">×${counts[k]}</span>` : '';
+    let title = t(ITEM_HINT[k] || k);
+    if (k === 'boots') title += ' — ' + t(noTarget ? 'bootsNoTarget' : 'bootsPickTarget');
+    return `<button class="itembtn${k === 'boots' && bootTargeting ? ' armed' : ''}" type="button" data-item="${k}" title="${title}"><span class="sw ${ITEM_SW[k]}">${ITEM_GLYPH[k]}</span><span>${itemName(k)}</span>${cnt}</button>`;
+  }).join('');
+}
+function armBoots() {
+  if (mode !== 'interactive' || demoBusy || actionBusy || tourOpen) return;
+  const s = lastState;
+  if (!s || s.status !== 'playing' || !(invCounts(s.inv).boots || 0)) return;
+  if (bootTargeting) { clearBootTargeting(); return; }
+  bootTargets = legalBootTargets(s);
+  if (!bootTargets.length) return;
+  bootTargeting = true;
+  for (const [r, c] of bootTargets) {
+    const el = cells[idx(r - 1, c - 1)];
+    if (el) el.classList.add('boot-target');
+  }
+  const btn = document.querySelector('.itembtn[data-item="boots"]');
+  if (btn) btn.classList.add('armed');
 }
 
 /* ------------------------------------------------------- event toasts
@@ -1551,12 +1652,14 @@ function applyPadVisibility() {
 }
 if (padToggle) padToggle.onclick = () => {
   padHidden = !padHidden;
+  clearBootTargeting();
   try { localStorage.setItem(PAD_KEY, padHidden ? '1' : '0'); } catch (e) {}
   applyPadVisibility();
   fitBoard();
 };
 
 function setMode(m) {
+  clearBootTargeting();
   mode = m;
   document.querySelectorAll('.mode-btn').forEach(b => {
     const on = b.dataset.mode === m;
@@ -1590,6 +1693,7 @@ function interactiveMove(dir) {
   if (mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
   const s = lastState;
   if (!s || s.status !== 'playing') return;
+  if (bootTargeting) clearBootTargeting();
   if (isDiagDir(dir) && s.roles.you !== 'monkey') return;   // only the monkey moves diagonally
   const p = toCell(s.pos.you);
   if (!p) return;
@@ -1607,12 +1711,38 @@ document.getElementById('pad').addEventListener('click', e => {
   interactiveMove(btn.dataset.dir);
 });
 
+if (itemBarEl) itemBarEl.addEventListener('click', e => {
+  const btn = e.target.closest('.itembtn');
+  if (!btn || btn.disabled) return;
+  const item = btn.dataset.item;
+  if (item === 'boots') { armBoots(); return; }
+  if (mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
+  const s = lastState;
+  if (!s || s.status !== 'playing') return;
+  clearBootTargeting();
+  submitCmd(`use(${item})`);
+});
+
+if (grid) grid.addEventListener('click', e => {
+  if (!bootTargeting || mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
+  const cell = e.target.closest('.cell');
+  if (!cell || !cell.classList.contains('boot-target')) return;
+  const i = cells.indexOf(cell);
+  if (i < 0) return;
+  const r = Math.floor(i / 7) + 1, c = (i % 7) + 1;
+  clearBootTargeting();
+  submitCmd(`use(boots,${r},${c})`);
+});
+
 const KEYMAP = { w: 'up', a: 'left', s: 'down', d: 'right',
                  q: 'nw', e: 'ne', z: 'sw', c: 'se',
                  arrowup: 'up', arrowleft: 'left', arrowdown: 'down', arrowright: 'right' };
 document.addEventListener('keydown', e => {
   if (tourOpen) { if (e.key === 'Escape') endTour(); return; }
-  if (e.key === 'Escape') { closeMenus(); return; }
+  if (e.key === 'Escape') {
+    if (bootTargeting) { clearBootTargeting(); return; }
+    closeMenus(); return;
+  }
   if (mode !== 'interactive' || demoBusy) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = (e.target && e.target.tagName || '').toLowerCase();
@@ -1655,7 +1785,7 @@ function updateDemoBtn() {
 }
 function setDemoBusy(on) {
   demoBusy = on;
-  if (on) { demoAbort = false; hideSuggest(); }
+  if (on) { demoAbort = false; hideSuggest(); clearBootTargeting(); }
   document.getElementById('demowin').disabled = on;
   document.getElementById('demolose').disabled = on;
   document.getElementById('demostop').disabled = !on;

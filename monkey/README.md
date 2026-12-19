@@ -62,7 +62,9 @@ after a manual toggle), a full-width header with a game-speed button (1x / 2x /
 mode accepts typed commands with method-template completion; Interactive mode
 uses an on-screen pad or WASD / arrow keys; when you are the monkey, a second
 2×2 cluster of diagonal buttons (Q / E / Z / C) appears beside the pad for
-8-way moves (the pad can be hidden). Output and
+8-way moves. Items in the bag also appear as buttons beside the pad: golden and
+feint are one click, while boots arm a target mode and highlight the legal
+landing cells (the pad and item bar can be hidden). Output and
 How to play share the right column with a draggable splitter (double-click to
 reset). Item pickups and scores raise small toasts, a win/lose modal ends the
 game, and `/api/cmd` returns per-character snapshots so the board redraws one
