@@ -69,7 +69,9 @@ beside the pad too: click it, then a highlighted cell, to throw 2 cells or hand
 off to an adjacent human (the monkey cannot pass, so the button is hidden).
 The pad and action buttons can be hidden. Output and
 How to play share the right column with a draggable splitter (double-click to
-reset). Item pickups and scores raise small toasts, a win/lose modal ends the
+reset); a second vertical divider between the board and the info panel resizes
+those two areas the same way (double-click or ArrowLeft / ArrowRight to reset).
+Item pickups and scores raise small toasts, a win/lose modal ends the
 game, and `/api/cmd` returns per-character snapshots so the board redraws one
 character at a time (you -> h1 -> h2). The backend log stays in English.
 
