@@ -14,6 +14,7 @@
     --accent:#2F6FA8; --accent-hover:#3A7FBD; --accent-fg:#ffffff;
     --cell-you-bg:#16324a; --cell-you-fg:#8ec5ff; --cell-you-ring:#cfe6ff;
     --cell-you-mk-fg:#ffcf78;
+    --you-glow:rgba(142,197,255,.42); --you-mk-glow:rgba(255,207,120,.42);
     --cell-mk-bg:#3a2e14; --cell-mk-fg:var(--gold); --cell-mk-ring:#6B5320;
     --cell-hu-bg:#173a2c; --cell-hu-fg:var(--green); --cell-hu-ring:#265c46;
     --cell-ball-bg:#2a2a1c; --cell-ball-fg:#d9d58a;
@@ -48,6 +49,7 @@
     --accent:#2F6FB0; --accent-hover:#3A7FC4; --accent-fg:#ffffff;
     --cell-you-bg:#E3F0FF; --cell-you-fg:#1D5FA8; --cell-you-ring:#2F6FB0;
     --cell-you-mk-fg:#9A5B00;
+    --you-glow:rgba(47,111,176,.34); --you-mk-glow:rgba(176,116,26,.34);
     --cell-mk-bg:#FFF1D8; --cell-mk-fg:#9A5B00; --cell-mk-ring:#D8B16A;
     --cell-hu-bg:#E2F4EA; --cell-hu-fg:#1E7A4C; --cell-hu-ring:#9ACFB4;
     --cell-ball-bg:#F5F2D8; --cell-ball-fg:#6B6412;
@@ -178,8 +180,10 @@
   .cell{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;
     background:var(--panel2);border-radius:8px;font-size:calc(var(--bs,520px) * 0.056);font-weight:700;color:var(--dim);
     transition:background .12s,box-shadow .12s;min-width:0;min-height:0}
-  .cell.you{background:var(--cell-you-bg);color:var(--cell-you-fg);box-shadow:0 0 0 2px var(--cell-you-ring) inset}
-  .cell.you.mk{box-shadow:0 0 0 2px var(--gold) inset;color:var(--cell-you-mk-fg)}
+  .cell.you{background:var(--cell-you-bg);color:var(--cell-you-fg);
+    box-shadow:0 0 0 2px var(--cell-you-ring) inset,0 0 0 2px var(--panel),0 0 0 4px var(--cell-you-ring),0 0 12px 2px var(--you-glow)}
+  .cell.you.mk{color:var(--cell-you-mk-fg);
+    box-shadow:0 0 0 2px var(--gold) inset,0 0 0 2px var(--panel),0 0 0 4px var(--gold),0 0 12px 2px var(--you-mk-glow)}
   .cell.monkey{background:var(--cell-mk-bg);color:var(--cell-mk-fg);box-shadow:0 0 0 1px var(--cell-mk-ring) inset}
   .cell.human{background:var(--cell-hu-bg);color:var(--cell-hu-fg);box-shadow:0 0 0 1px var(--cell-hu-ring) inset}
   .cell.ball{background:var(--cell-ball-bg);color:var(--cell-ball-fg)}
@@ -627,8 +631,6 @@ const ITEM_HINT = { golden: 'hintUseGolden', feint: 'hintUseFeint', boots: 'hint
 /* Inline SVG icons for the board, item buttons and legends. Frontend only:
    the backend, transcript.txt and help text still use @ M h o G B F. */
 const ICON_INNER = {
-  you: '<circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4.5 21c.7-4 3.8-6.5 7.5-6.5s6.8 2.5 7.5 6.5z" fill="currentColor"/>',
-  youMonkey: '<circle cx="5" cy="11" r="3" fill="currentColor"/><circle cx="19" cy="11" r="3" fill="currentColor"/><circle cx="12" cy="12" r="7" fill="currentColor"/><circle cx="9.2" cy="10.4" r="1.2" fill="var(--bg)"/><circle cx="14.8" cy="10.4" r="1.2" fill="var(--bg)"/><path d="M9.4 14.8c1.6 1.3 3.6 1.3 5.2 0" fill="none" stroke="var(--bg)" stroke-width="1.8" stroke-linecap="round"/>',
   monkey: '<circle cx="5" cy="11" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="19" cy="11" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.2" cy="10.4" r="1.1" fill="currentColor"/><circle cx="14.8" cy="10.4" r="1.1" fill="currentColor"/><path d="M9.4 14.8c1.6 1.3 3.6 1.3 5.2 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   human: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 21c.7-4 3.8-6.5 7.5-6.5s6.8 2.5 7.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   ball: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 12h16M12 4c2.8 3 2.8 13 0 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
@@ -675,10 +677,10 @@ const HELPS_EN = `
 
   <h2 style="margin-top:18px">Symbols</h2>
   <div class="legend">
-    <div><i style="background:var(--cell-you-bg);box-shadow:0 0 0 2px var(--cell-you-ring) inset"></i><span class="lg-ic you">${iconSvg('you')}</span> you (blue ring)</div>
-    <div><i style="background:var(--cell-you-bg);box-shadow:0 0 0 2px var(--gold) inset"></i><span class="lg-ic youmk">${iconSvg('youMonkey')}</span> you as monkey (amber ring)</div>
-    <div><i style="background:var(--cell-mk-bg)"></i><span class="lg-ic mk">${iconSvg('monkey')}</span> AI monkey</div>
-    <div><i style="background:var(--cell-hu-bg)"></i><span class="lg-ic hu">${iconSvg('human')}</span> AI human</div>
+    <div><i style="background:var(--cell-mk-bg)"></i><span class="lg-ic mk">${iconSvg('monkey')}</span> monkey seat</div>
+    <div><i style="background:var(--cell-hu-bg)"></i><span class="lg-ic hu">${iconSvg('human')}</span> human seat</div>
+    <div><i style="background:var(--cell-you-bg);box-shadow:0 0 0 2px var(--cell-you-ring) inset"></i>highlighted = you (blue ring: human)</div>
+    <div><i style="background:var(--cell-you-bg);box-shadow:0 0 0 2px var(--gold) inset"></i>highlighted = you (amber ring: monkey)</div>
     <div><i style="background:var(--cell-ball-bg)"></i><span class="lg-ic ball">${iconSvg('ball')}</span> ball on the ground</div>
     <div><i style="background:var(--panel);box-shadow:0 0 0 2px var(--gold) inset"></i>dashed ring = holder</div>
   </div>
@@ -690,7 +692,7 @@ const HELPS_EN = `
   <div class="muted" style="margin-top:6px">All items share the purple tile; the border colour tells them apart.</div>
 
   <div class="muted" style="margin-top:12px;line-height:1.6">
-    Filled icons are always you; outlined icons are the two AI seats. A small gold dot in a corner means the ball lies under that character.
+    The bright ring around a cell marks the character you control (blue = human, amber = monkey); the icons show each seat's role. A small gold dot in a corner means the ball lies under that character.
     The backpack holds 2 items; unused items expire after 6 turns.
     <br>Backend logs and transcript.txt still use the letters <b>@ M h o G B F</b>.
     <br>Refreshing the page does <b>not</b> restart the game — use “New game”.
@@ -714,10 +716,10 @@ const HELPS_ZH = `
 
   <h2 style="margin-top:18px">符号</h2>
   <div class="legend">
-    <div><i style="background:var(--cell-you-bg);box-shadow:0 0 0 2px var(--cell-you-ring) inset"></i><span class="lg-ic you">${iconSvg('you')}</span> 你（蓝色圆环）</div>
-    <div><i style="background:var(--cell-you-bg);box-shadow:0 0 0 2px var(--gold) inset"></i><span class="lg-ic youmk">${iconSvg('youMonkey')}</span> 你（琥珀色圆环 = 猴子）</div>
-    <div><i style="background:var(--cell-mk-bg)"></i><span class="lg-ic mk">${iconSvg('monkey')}</span> AI 猴子</div>
-    <div><i style="background:var(--cell-hu-bg)"></i><span class="lg-ic hu">${iconSvg('human')}</span> AI 人类</div>
+    <div><i style="background:var(--cell-mk-bg)"></i><span class="lg-ic mk">${iconSvg('monkey')}</span> 猴子座位</div>
+    <div><i style="background:var(--cell-hu-bg)"></i><span class="lg-ic hu">${iconSvg('human')}</span> 人类座位</div>
+    <div><i style="background:var(--cell-you-bg);box-shadow:0 0 0 2px var(--cell-you-ring) inset"></i>高亮 = 你（蓝色环 = 人类）</div>
+    <div><i style="background:var(--cell-you-bg);box-shadow:0 0 0 2px var(--gold) inset"></i>高亮 = 你（琥珀色环 = 猴子）</div>
     <div><i style="background:var(--cell-ball-bg)"></i><span class="lg-ic ball">${iconSvg('ball')}</span> 地上的球</div>
     <div><i style="background:var(--panel);box-shadow:0 0 0 2px var(--gold) inset"></i>虚线环 = 持球者</div>
   </div>
@@ -729,7 +731,7 @@ const HELPS_ZH = `
   <div class="muted" style="margin-top:6px">所有道具共用紫色格；边框颜色用于区分种类。</div>
 
   <div class="muted" style="margin-top:12px;line-height:1.6">
-    实心图标始终代表你，空心图标是两个 AI 座位。角落的小金点表示该角色脚下有球。
+    格子周围的亮环表示你操控的角色（蓝色 = 人类，琥珀色 = 猴子）；图标只表示座位角色。角落的小金点表示该角色脚下有球。
     背包最多放 2 个道具；未使用的道具 6 回合后过期。
     <br>后端日志与 transcript.txt 仍使用字母 <b>@ M h o G B F</b>。
     <br>刷新页面<b>不会</b>重开游戏——请使用“新游戏”。
@@ -831,7 +833,7 @@ const I18N = {
     helpsHtml: HELPS_EN,
     tour: {
       boardTitle: 'The board',
-      boardText: 'This is the 7×7 board. The filled figure is you, the filled monkey face is you as the monkey; outlined icons are the two AI seats (monkey face / human figure). The circle with seams is a loose ball, and the coin, boot and lightning icons are items on the floor. The dashed ring marks the current holder; a small gold dot marks the ball under a character. The board now takes most of the left area.',
+      boardText: 'This is the 7×7 board. The monkey face and human figure icons show each seat’s role; the cell of the character you control is highlighted with a bright ring (blue when you are human, amber when you are the monkey). The circle with seams is a loose ball, and the coin, boot and lightning icons are items on the floor. The dashed ring marks the current holder; a small gold dot marks the ball under a character. The board now takes most of the left area.',
       infoTitle: 'Scores, roles and your bag',
       infoText: 'Each seat shows its current role and score. Below are who holds the ball, the turn counter and the target, then your backpack and the items lying on the ground. First to 8 points wins; the game ends after 100 turns.',
       cmdTitle: 'Command mode',
@@ -947,7 +949,7 @@ const I18N = {
     helpsHtml: HELPS_ZH,
     tour: {
       boardTitle: '棋盘',
-      boardText: '这是 7×7 棋盘。实心人物图标是你（当你变成猴子时显示实心猴脸）；空心图标是两个 AI 座位（猴脸 / 人物）。带缝线的圆形是地上的球，金币、靴子和闪电图标是地上的道具。虚线环表示当前持球者，金色小点表示角色脚下的球。棋盘现在占据左侧主要空间。',
+      boardText: '这是 7×7 棋盘。猴脸和人物图标表示每个座位的角色；你操控的角色所在格有高亮圆环（你是人类时为蓝色，你是猴子时为琥珀色）。带缝线的圆形是地上的球，金币、靴子和闪电图标是地上的道具。虚线环表示当前持球者，金色小点表示角色脚下的球。棋盘现在占据左侧主要空间。',
       infoTitle: '分数、角色与背包',
       infoText: '每个座位显示当前角色和分数；下方是持球者、回合数与目标分数，再往下是你的背包和地面上的道具。先到 8 分者获胜，最多 100 回合。',
       cmdTitle: '指令模式',
@@ -1431,7 +1433,7 @@ function render(s) {
       let icon = '';
       let itemCls = '';
 
-      if (ch === '@') { cls += ' you' + (youIsMonkey ? ' mk' : ''); icon = youIsMonkey ? 'youMonkey' : 'you'; }
+      if (ch === '@') { cls += ' you' + (youIsMonkey ? ' mk' : ''); icon = youIsMonkey ? 'monkey' : 'human'; }
       else if (ch === 'M') { cls += ' monkey'; icon = 'monkey'; }
       else if (ch === 'h') { cls += ' human'; icon = 'human'; }
       else if (ch === 'o') { cls += ' ball'; icon = 'ball'; }
