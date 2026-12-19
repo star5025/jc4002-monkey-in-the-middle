@@ -596,7 +596,7 @@
         <button id="demoBtn" class="ghost-btn" type="button" aria-haspopup="true" aria-expanded="false"></button>
         <div id="demoMenu" class="menu" hidden role="menu">
           <button id="demowin" class="menu-item win" type="button" role="menuitem"><span data-i18n="playWin">▶ Play a win</span><span class="menu-sub" data-i18n="playWinSub">Shortest winning walkthrough · seed 8</span></button>
-          <button id="demolose" class="menu-item lose" type="button" role="menuitem"><span data-i18n="playLose">▶ Play a loss</span><span class="menu-sub" data-i18n="playLoseSub">Full-rules walkthrough · seed 20</span></button>
+          <button id="demolose" class="menu-item lose" type="button" role="menuitem"><span data-i18n="playLose">▶ Play a loss</span><span class="menu-sub" data-i18n="playLoseSub">Rule showcase walkthrough · seed 12</span></button>
           <div class="menu-sep"></div>
           <button id="demostop" class="menu-item" type="button" role="menuitem" disabled data-i18n="stopDemo">■ Stop demo</button>
         </div>
@@ -855,7 +855,7 @@ const I18N = {
     playWin: '▶ Play a win',
     playWinSub: 'Shortest winning walkthrough · seed 8',
     playLose: '▶ Play a loss',
-    playLoseSub: 'Full-rules walkthrough · seed 20',
+    playLoseSub: 'Rule showcase walkthrough · seed 12',
     stopDemo: '■ Stop demo',
     langTitle: 'Language',
     roleMonkey: 'You are the monkey',
@@ -982,7 +982,7 @@ const I18N = {
       splitTitle: 'Drag the divider',
       splitText: 'Drag the bar between Output and How to play to make one panel taller and the other shorter. The dividers between the board and the info panel, and between the game area and the right column, work the same way left to right. Double-click a divider (or focus it and press the arrow keys) to reset it.',
       demoTitle: 'Demo menu',
-      demoText: 'Click “Demo” to choose <b>Play a win</b> (shortest winning walkthrough, seed 8) or <b>Play a loss</b> (full-rules walkthrough, seed 20). While a demo is running you can stop it from the same menu. Button demos never write transcript.txt.',
+      demoText: 'Click “Demo” to choose <b>Play a win</b> (shortest winning walkthrough, seed 8) or <b>Play a loss</b> (rule showcase walkthrough, seed 12). While a demo is running you can stop it from the same menu. Button demos never write transcript.txt.',
       helpsTitle: 'How to play',
       helpsText: 'The reference panel below the output: every command, the scoring rules, the symbol legend and the item list. It scrolls independently, so the output above never pushes it away.',
       themeTitle: 'Light and dark theme',
@@ -1001,7 +1001,7 @@ const I18N = {
     playWin: '▶ 演示胜局',
     playWinSub: '最短获胜流程 · 种子 8',
     playLose: '▶ 演示败局',
-    playLoseSub: '完整规则流程 · 种子 20',
+    playLoseSub: '规则综合演示 · 种子 12',
     stopDemo: '■ 停止演示',
     langTitle: '语言',
     roleMonkey: '你是猴子',
@@ -1128,7 +1128,7 @@ const I18N = {
       splitTitle: '可拖动分隔条',
       splitText: '拖动输出面板和玩法说明之间的分隔条，可以拉长一个面板并让另一个相应缩短；棋盘与数据面板之间、游戏区域与右侧输出栏之间的分隔条同样可以左右拖动调整宽度。双击分隔条（或聚焦后按方向键）恢复默认。',
       demoTitle: '演示菜单',
-      demoText: '点击“演示”打开菜单，可选择“演示胜局”（种子 8 的最短获胜流程）或“演示败局”（种子 20 的完整规则流程），运行中可随时停止。按钮演示不会写入 transcript.txt。',
+      demoText: '点击“演示”打开菜单，可选择“演示胜局”（种子 8 的最短获胜流程）或“演示败局”（种子 12 的规则综合演示），运行中可随时停止。按钮演示不会写入 transcript.txt。',
       helpsTitle: '玩法说明',
       helpsText: '输出面板下方是完整的参考面板：所有指令、计分规则、符号图例和道具说明，可独立滚动。',
       themeTitle: '浅色与深色主题',
@@ -2577,14 +2577,21 @@ function decideLose(s) {                     // loiter in a corner, never touch 
 }
 
 /* ------------------------------------------------------------- full script
-   One game that touches every rule instead of racing to 8 points: picks items
-   up off the floor, uses all five kinds, completes passes, deliberately gets
-   intercepted once in a while (so the role swap shows), and collects a loose
-   ball. Winning is explicitly not a goal here. */
+   A short game that touches the main rules instead of racing to 8 points: it
+   picks up and uses up to three kinds of item (whatever spawns first), throws
+   a pass, gets intercepted so the role swap shows, and then steps aside and
+   lets the two AI players finish. Winning is explicitly not a goal here. */
+const FULL_KINDS = 3;          // distinct item kinds shown before letting go
+const FULL_SHOW_UNTIL = 14;    // no more item detours after this turn
+const FULL_HOLD_UNTIL = 11;    // keep the ball only this long, then pass it on
+const FULL_CHASE_UNTIL = 16;   // as monkey, stop chasing the ball after this turn
 let fullState = null;
 function resetFull() {
   fullState = { feintArmed: false, passes: 0, sentRisky: 0,
                 used: { golden: false, feint: false, magnet: false, boots: false, spring: false, loose: false } };
+}
+function fullKindsUsed() {
+  return ['golden', 'feint', 'magnet', 'boots', 'spring'].filter(k => fullState.used[k]).length;
 }
 
 const bagOf = s => s.inv.map(x => x.replace(/\(\d+\)$/, ''));
@@ -2646,6 +2653,10 @@ function decideFull(s) {
   const you = toCell(s.pos.you);
   const bag = bagOf(s);
   const has = k => bag.includes(k);
+  const isMonkey = s.roles.you === 'monkey';
+  const showing = fullKindsUsed() < FULL_KINDS && s.turn < FULL_SHOW_UNTIL;
+  const ballPos = s.ball_at ? toCell(s.ball_at) : (s.holder ? toCell(s.pos[s.holder]) : null);
+  const shownEnough = fullState.used.loose && fullState.passes >= 2;
 
   // ---- spend items first. They expire after six turns, so a bag that is
   // collected but never used demonstrates nothing. They all work whether or
@@ -2661,38 +2672,39 @@ function decideFull(s) {
     return 'use(magnet)';
   }
   if (has('spring')) {
-    const goal = s.holder === 'you' ? null
-               : (s.ball_at ? toCell(s.ball_at) : toCell(s.pos[s.holder]));
+    const goal = s.holder === 'you' ? null : ballPos;
     const sp = springStep(s, you, goal);
     if (sp) { fullState.used.spring = true; return sp; }
   }
   if (has('boots')) {
-    const goal = s.holder === 'you' ? null
-               : (s.ball_at ? toCell(s.ball_at) : toCell(s.pos[s.holder]));
+    const goal = s.holder === 'you' ? null : ballPos;
     const b = bootStep(s, you, goal);
     if (b) { fullState.used.boots = true; return b; }
   }
 
-  // ---- collect next, but only the kinds this game has not shown yet. Without
-  // that filter the script turns into an infinite shopping trip: an item spawns
-  // every third turn, so there is always something to walk to.
+  // ---- collect next, but only the kinds this game has not shown yet, and
+  // only while the item part of the demo is still on (three kinds or turn 14).
+  // A monkey cannot throw, so a feint would be spent without showing anything.
   const ground = parseGround(s.ground);
   const want = Object.keys(ground)
     .filter(cell => !fullState.used[ground[cell]])
+    .filter(cell => !(isMonkey && ground[cell] === 'feint'))
     .map(toCell).filter(p => manh(you, p) > 0);
-  if (s.inv.length < 2 && want.length && s.turn < 60) {
-    const near = want.sort((a, b) => manh(you, a) - manh(you, b))[0];
+  if (showing && s.inv.length < 2 && want.length) {
+    // Prefer the two newer items (magnet, spring) so the walkthrough shows
+    // them whenever they are on the floor, then boots, golden and feint.
+    const prio = { magnet: 0, spring: 1, boots: 2, golden: 3, feint: 4 };
+    const kindAt = p => prio[ground[p[0] + '-' + p[1]]] ?? 9;
+    const near = want.sort((a, b) => (kindAt(a) - kindAt(b)) || (manh(you, a) - manh(you, b)))[0];
     const st = stepToward(s, you, near);
     if (st) return `move(${st[0]},${st[1]})`;
   }
 
   if (s.holder === 'you') {
-    // While some kind of item has not been shown yet, keep the ball. Handing it
-    // back lets the two AI players trade passes and reach 8 points in ten turns,
-    // which is far too short for a full demonstration. Holding it also stops
-    // them scoring, so the clock works for us.
-    const unshown = ['golden', 'feint', 'magnet', 'boots', 'spring'].filter(k => !fullState.used[k]);
-    if (unshown.length && s.turn < 45) {
+    // Keep the ball only while the item part is still on: handing it back lets
+    // the two AI players trade passes and score quickly, which is the point
+    // once the walkthrough has shown its items.
+    if (showing && s.turn < FULL_HOLD_UNTIL) {
       const mp = monkeyCell(s);
       const away = mp ? [8 - mp[0], 8 - mp[1]] : [4, 4];
       const st = stepToward(s, you, away);
@@ -2700,7 +2712,7 @@ function decideFull(s) {
     }
 
     // Show a throw into empty space plus the pickup that follows it.
-    if (!fullState.used.loose && s.turn > 3) {
+    if (!fullState.used.loose && s.turn > 2) {
       const em = emptyPassTargets(s, you);
       if (em.length) {
         fullState.used.loose = true;
@@ -2716,7 +2728,7 @@ function decideFull(s) {
       // and once more later in the game so the role swap is visible; more than
       // that turns the demo into a giveaway.
       const shield = fullState.feintArmed;
-      const wantRisky = risky.length && (shield || (fullState.sentRisky < 1 && s.turn > 10));
+      const wantRisky = risky.length && (shield || (fullState.sentRisky < 1 && s.turn > 6));
       const pick = wantRisky ? risky[0] : opts[0];
       if (wantRisky && !shield) fullState.sentRisky++;
       fullState.feintArmed = false;
@@ -2728,10 +2740,27 @@ function decideFull(s) {
     return step ? `move(${step[0]},${step[1]})` : 'wait';
   }
 
-  // 5. Nothing left to collect: go for the ball. A ball lying on the floor is
-  //    a free point the moment you step on it.
-  const tgt = s.ball_at ? toCell(s.ball_at) : toCell(s.pos[s.holder]);
-  const step = tgt ? stepToward(s, you, tgt) : null;
+  // ---- not holding the ball. Once the walkthrough has shown its passes, the
+  // script gets out of the way: as the monkey it walks to the corner farthest
+  // from the ball (the two AI humans can then trade passes), as a human it
+  // stands still so the other AI human can hand the ball over. Without this the
+  // script either camps on a passing line or runs away from its only teammate,
+  // and the planner stalls until the turn limit.
+  if (!showing && shownEnough) {
+    if (!isMonkey) return 'wait';
+    const corner = ballPos && manh([7, 7], ballPos) > manh([1, 1], ballPos) ? [7, 7] : [1, 1];
+    const step = stepToward(s, you, corner);
+    return step ? `move(${step[0]},${step[1]})` : 'wait';
+  }
+  if (isMonkey && !showing && s.turn >= FULL_CHASE_UNTIL) {
+    const corner = ballPos && manh([7, 7], ballPos) > manh([1, 1], ballPos) ? [7, 7] : [1, 1];
+    const step = stepToward(s, you, corner);
+    return step ? `move(${step[0]},${step[1]})` : 'wait';
+  }
+
+  // ---- still collecting or waiting for the ball: go for it. A ball lying on
+  //      the floor is a free point the moment you step on it.
+  const step = ballPos ? stepToward(s, you, ballPos) : null;
   return step ? `move(${step[0]},${step[1]})` : 'wait';
 }
 
@@ -2798,12 +2827,15 @@ async function runDemo(modeArg, opt) {
   return s.status;
 }
 
-/* Full walkthrough: one game that touches every rule, winning is not the goal.
-   Seed 20 is the one this was tuned against: it uses all five items (golden,
-   feint, magnet, boots, spring) and still ends 8-6-5 against the player. */
-const FULL_SEED = 20;
+/* Rule showcase: a short game that touches the main rules, winning is not the
+   goal. Seed 12 was tuned against the script in decideFull: 25 commands, it
+   uses spring (jumps onto the ball and steals it, h1 turns chaser for six
+   turns), boots (two-cell jump), gets a pass intercepted (roles swap, the
+   player becomes monkey), the AI throws a feint, and it ends 8-3-1 against the
+   player - 55 commands were too long. */
+const FULL_SEED = 12;
 
-// No button any more - reachable as ?demo=full&seed=20.
+// No button any more - reachable as ?demo=full&seed=12.
 const fullBtn = document.getElementById('demofull');
 if (fullBtn) fullBtn.onclick = async () => {
   if (demoBusy) return;
@@ -2832,8 +2864,8 @@ document.getElementById('demowin').onclick = async () => {
   } finally { setDemoBusy(false); }
 };
 
-/* The loss slot is the full walkthrough: one game that shows every rule and
-   happens to end 8-x against the player. */
+/* The loss slot is the rule showcase: a short game that shows the main rules
+   and happens to end 8-x against the player. */
 document.getElementById('demolose').onclick = async () => {
   closeMenus();
   if (demoBusy) return;

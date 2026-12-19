@@ -132,17 +132,26 @@ one command at a time and can be stopped halfway; neither writes
 | Button | What it plays |
 |---|---|
 | **Play a win** | the shortest route to 8 points, items skipped (seed 8) |
-| **Play a loss** | the full walkthrough, which also ends 8-x against you (seed 20) |
+| **Play a loss** | a short rule showcase, which also ends 8-x against you (seed 12) |
 
-The walkthrough is the interesting one: all five kinds of item picked up and
-spent (`golden` +2, `feint` before a throw, `magnet` pulling items / the loose
-ball, `boots` jump, `spring` jump), a throw into empty space and
-the pickup that follows, completed passes, and at least one interception with the
-role swap. While a kind of item has not been shown yet it keeps the ball instead
-of throwing it back — otherwise the two AI players trade passes and reach 8 points
-in about ten turns, which is too short to demonstrate anything.
+The showcase is the interesting one. It is kept short on purpose (25 commands,
+about 40% of the old 55-command script): it picks up and spends up to three
+kinds of item, preferring the two newer ones (`magnet`, `spring`) when they are
+on the floor, then `boots`, `golden`, `feint`; it stops detouring for items
+after turn 14 and lets go of the ball after turn 11. Along the way it throws
+into empty space (loose-ball pickup), passes, gets a pass intercepted (role
+swap), and seed 12 in particular uses `spring` to jump onto the ball and steal
+it (h1 turns chaser for several turns, so the chaser plans show), uses `boots`
+for the two-cell jump, and the AI throws a `feint`. Seed 12 ends 8-3-1
+(h1 8, h2 3, you 1) after 25 commands / 26 turns.
 
-URL forms: `?demo=win&seed=8`, `?demo=full&seed=20`, `?demo=lose&seed=2&hold=300`.
+Both button demos need a working `pyperplan`: the backend looks for
+`PYPERPLAN_EXE`, then `~/.jc4002-venv/bin/pyperplan`, then the PATH. If the
+planner cannot be started the backend silently switches to the greedy fallback
+and the seeded games replay differently (seed 8 no longer wins), so start the
+server with `PYPERPLAN_EXE` set if pyperplan is not in its default place.
+
+URL forms: `?demo=win&seed=8`, `?demo=full&seed=12`, `?demo=lose&seed=2&hold=300`.
 `demo=full` is what the loss button runs; `demo=lose` is the older do-nothing
 script (loiter in a corner, never touch the ball) and no longer has a button.
 Preview overrides that are not persisted: `?theme=light|dark`, `?lang=zh|en`,
@@ -155,7 +164,7 @@ gives each request to whichever worker is free. `pyperplan_runner.pl` also pins
 process, so without it pyperplan picked a different (equally short) route on
 every run and the same seed replayed a different game. With the hash seed pinned
 the same seed and the same commands replay identically (the win demo always ends
-8–7–4 for you–h1–h2, the full walkthrough always ends 6–5–8); the only remaining
+8–7–4 for you–h1–h2, the rule showcase always ends 8–3–1); the only remaining
 fork is a planner failure that switches an agent to the greedy fallback.
 The **New game** button (and the end-of-game button) asks for a fresh random
 seed (1–999999) each time, so every new game shuffles the three starting seats
