@@ -70,6 +70,12 @@ reset). Item pickups and scores raise small toasts, a win/lose modal ends the
 game, and `/api/cmd` returns per-character snapshots so the board redraws one
 character at a time (you -> h1 -> h2). The backend log stays in English.
 
+The board draws characters, the ball and the three items as inline SVG icons
+(filled = you, outlined = AI seats; the ring around your icon tells whether you
+are the human or the monkey). The same icons are reused in the item bar and the
+help legend; the rules, logs and `transcript.txt` still use the letters
+`@ M h o G B F`.
+
 The **Demo** menu has two entries. Both type a whole game into the command box
 one command at a time and can be stopped halfway; neither writes
 `transcript.txt` (only the URL form does).
