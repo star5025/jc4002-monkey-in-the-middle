@@ -46,7 +46,7 @@ pddl_path(Name, Path) :-
 :- dynamic role/2, pos/2, ball/1, last_touch/1, last_pass/2, score/2, turn/1, stat/2,
            ground/2, inventory/2, plan/2, plan_goal/2, team_target/1,
            win_score/1, max_turn/1,
-           pending/2, feint/1, end_winner/1, % item slot for AI, feint flag, memoised result
+           pending/2, feint/1, magnet/2, end_winner/1, % AI item slot, feint flag, magnet steps left, memoised result
            warned_planner/0,             % print the planner-unavailable warning only once
            step_hook/1.                  % optional observer (web layer); no clauses by default
 
@@ -123,7 +123,7 @@ init :-
     assertz(turn(1)),
     retractall(ground(_,_)), retractall(inventory(_,_)), retractall(plan(_,_)),
     retractall(plan_goal(_,_)), retractall(last_pass(_,_)),
-    retractall(stat(_,_)), retractall(feint(_)), retractall(pending(_,_)),
+    retractall(stat(_,_)), retractall(feint(_)), retractall(magnet(_,_)), retractall(pending(_,_)),
     retractall(team_target(_)), retractall(end_winner(_)), retractall(warned_planner),
     forall(member(P, [you,h1,h2]), assertz(inventory(P, []))),
     % Write the default problem.pddl at start-up (the brief asks for the initial problem file)
@@ -169,7 +169,8 @@ show :-
     (   ball(free(C)) -> format('ball on the ground at ~w~n', [C]) ; true ),
     forall(ground(C0, I), format('  item on the ground: ~w at ~w~n', [I, C0])),
     forall(member(P, [you,h1,h2]), (score(P,S), role(P,R), inventory(P,Inv),
-        format('  ~w (~w) ~w pts  bag ~w~n', [P,R,S,Inv]))),
+        ( magnet(P, MN) -> format('  ~w (~w) ~w pts  bag ~w  magnet ~w~n', [P,R,S,Inv,MN])
+        ; format('  ~w (~w) ~w pts  bag ~w~n', [P,R,S,Inv]) ))),
     turn(T), max_turn(M),
     format('--- turn ~w / ~w~n', [T, M]).
 
@@ -177,6 +178,8 @@ show :-
 item_kind(golden).
 item_kind(boots).
 item_kind(feint).
+item_kind(magnet).
+item_kind(spring).
 item_life(6).                        % an unused item lives 6 turns in the player's bag
 
 % Stepping onto a cell collects an item automatically (costs no action)
@@ -334,7 +337,8 @@ do_move(P, To) :-
 arrive(P, C) :-
     take_free(P),
     if_monkey_takes(P),
-    auto_item(P, C).
+    auto_item(P, C),
+    magnet_step(P, C).
 
 cmd(move(R,C)) :-
     (   legal_player_move(R-C)
@@ -356,9 +360,11 @@ cmd(pass(R,C)) :-
 % Missing argument: only warn, do not consume the item
 cmd(use(boots)) :-
     format('Boots need a target: use(boots,R,C). (item not consumed)~n'), fail.
+cmd(use(spring)) :-
+    format('Spring needs a target: use(spring,R,C). (item not consumed)~n'), fail.
 
 cmd(use(Item)) :-
-    Item \== boots,                       % boots need a target cell, handled by their own clause
+    Item \== boots, Item \== spring,   % these two need a target cell (own clauses)
     (   inventory(you, Inv), select(Item-_, Inv, Rest)
     ->  retract(inventory(you, _)), assertz(inventory(you, Rest)),
         use_item(you, Item)
@@ -373,6 +379,15 @@ cmd(use(boots, R, C)) :-
         ;   format('Boots only move 2 cells in a straight line, and the path must be clear.~n'), fail )
     ;   format('No boots in the bag.~n'), fail ).
 
+cmd(use(spring, R, C)) :-
+    (   inventory(you, Inv), select(spring-_, Inv, Rest)
+    ->  (   legal_spring_move(you, R-C)
+        ->  retract(inventory(you, _)), assertz(inventory(you, Rest)),
+            do_move(you, R-C),
+            format('  You used the spring and jumped to ~w/~w.~n', [R, C])
+        ;   format('The spring jumps 1 or 2 cells in any direction to an empty cell (it may leap over other pieces).~n'), fail )
+    ;   format('No spring in the bag.~n'), fail ).
+
 cmd(Other) :-
     format('Unknown command: ~w (available: move/pass/use/quit)~n', [Other]), fail.
 
@@ -383,6 +398,11 @@ use_item(P, feint) :-
     format('  ~w used a feint: the next pass cannot be intercepted.~n', [P]).
 use_item(P, boots) :-
     format('  ~w boots need a target cell: use(boots, R, C).~n', [P]).
+use_item(P, spring) :-
+    format('  ~w spring needs a target cell: use(spring, R, C).~n', [P]).
+use_item(P, magnet) :-
+    retractall(magnet(P, _)), assertz(magnet(P, 2)),
+    format('  ~w used a magnet: the next 2 steps pull in items and a loose ball from the 8 surrounding cells.~n', [P]).
 use_item(_, _).
 
 % Boots: two cells in a straight line, the middle cell must be free
@@ -391,6 +411,55 @@ legal_boot_move(P, T) :-
     ( role(P, monkey) -> cell_adj8(From, M), cell_adj8(M, T)
     ; cell_adj4(From, M), cell_adj4(M, T) ),
     \+ agent_at(M), \+ agent_at(T), T \== From.
+
+% Spring: jump 1 or 2 cells in any direction (Chebyshev distance), landing on an
+% empty cell; pieces in between are simply leapt over.
+legal_spring_move(P, T) :-
+    pos(P, From), board_cell(T), From \== T, cdist(From, T, D), D >= 1, D =< 2,
+    \+ agent_at(T).
+
+% ---- magnet -------------------------------------------------------------
+% While magnet(P, N) holds, each of P's next N steps pulls every item in the
+% 8 surrounding cells into P's bag (up to the bag / slot limit) and also pulls
+% in a loose ball, which is picked up normally (so it scores +1 and, for a
+% monkey, swaps roles exactly like stepping on the ball).
+magnet_left(P, N) :- ( magnet(P, N) -> true ; N = 0 ).
+
+magnet_step(P, C) :-
+    magnet(P, N), N > 0, !,
+    magnet_pull(P, C),
+    N1 is N - 1,
+    retractall(magnet(P, _)),
+    (   N1 > 0
+    ->  assertz(magnet(P, N1)),
+        format('  ~w''s magnet will pull once more on the next step.~n', [P])
+    ;   format('  ~w''s magnet is spent.~n', [P]) ).
+magnet_step(_, _).
+
+magnet_can_take(P) :-
+    (   P == you
+    ->  inventory(you, Inv), length(Inv, N), N < 2
+    ;   \+ pending(P, _) ).
+
+magnet_pull(P, C) :-
+    % loose ball in the 8 neighbours
+    (   ball(free(BC)), cdist(BC, C, 1)
+    ->  retractall(ball(_)), assertz(ball(free(C))),
+        format('  ~w''s magnet pulled the loose ball from ~w.~n', [P, BC]),
+        take_free(P), if_monkey_takes(P)
+    ;   true ),
+    % ground items in the 8 neighbours, row-major for reproducibility
+    findall(C2-It, (ground(C2, It), cdist(C2, C, 1)), L0),
+    sort(L0, L),
+    forall(member(C2-It, L), magnet_take_item(P, C, C2, It)).
+
+magnet_take_item(P, C, C2, It) :-
+    magnet_can_take(P), !,
+    retract(ground(C2, It)),
+    assertz(ground(C, It)),
+    format('  ~w''s magnet pulled ~w from ~w.~n', [P, It, C2]),
+    auto_item(P, C).
+magnet_take_item(_, _, _, _).
 
 % ------------------------------------------------------------------ AI
 % Every AI decision is split the same way: Prolog picks the GOAL from the
@@ -574,7 +643,7 @@ ai_chase(P) :-
         ;   assertz(plan(P, Rest)) ),
         retract(pos(P, _)), assertz(pos(P, T)), auto_item(P, T),
         length(Rest, N2), format('  ~w continues the chaser plan (~w steps left).~n', [P, N2]),
-        take_free(P), if_monkey_takes(P)
+        take_free(P), if_monkey_takes(P), magnet_step(P, T)
     ;   (   plan(P, _)
         ->  format('  ~w chaser plan obsolete (target moved), replanning.~n', [P])
         ;   true ),
@@ -587,7 +656,7 @@ ai_chase(P) :-
             retract(pos(P, _)), assertz(pos(P, T0)), auto_item(P, T0),
             length(Rest, N3),
             format('  ~w follows the plan to ~w (~w steps left).~n', [P, T0, N3]),
-            take_free(P), if_monkey_takes(P)
+            take_free(P), if_monkey_takes(P), magnet_step(P, T0)
         ;   ai_chase_greedy(P) )
     ).
 
@@ -624,7 +693,7 @@ ai_chase_greedy(P) :-
     ;   sort(0, @=<, Pairs, [_-T0|_]),
         retract(pos(P, _)), assertz(pos(P, T0)), auto_item(P, T0),
         format('  ~w chased towards ~w.~n', [P, T0]),
-        take_free(P), if_monkey_takes(P) ).
+        take_free(P), if_monkey_takes(P), magnet_step(P, T0) ).
 
 % Where the monkey wants to stand: the ball cell if the ball is loose, otherwise a free neighbour of the holder
 % (it cannot stand on the holder, and a pass midpoint is always one of the holder's 8 neighbours)
@@ -728,7 +797,24 @@ use_pending(P, boots) :-
     (   L = [] -> format('  ~w had nowhere to run with the boots.~n', [P])
     ;   sort(0, @>=, L, [_-To|_]),
         retract(pos(P, _)), assertz(pos(P, To)),
-        format('  ~w used the boots and moved to ~w.~n', [P, To]) ).
+        format('  ~w used the boots and moved to ~w.~n', [P, To]),
+        magnet_step(P, To) ).
+use_pending(P, magnet) :-
+    retractall(magnet(P, _)), assertz(magnet(P, 2)),
+    format('  ~w used the magnet.~n', [P]).
+use_pending(P, spring) :-
+    pos(P, _), ball_pos(BP), monkey_of(Mk), pos(Mk, MP),
+    findall(K-T, (legal_spring_move(P, T),
+                  ( role(P, monkey) -> cdist(T, BP, K)
+                  ; dist(T, MP, K) ), \+ agent_at(T)), L),
+    (   L = [] -> format('  ~w had nowhere to jump with the spring.~n', [P])
+    ;   (   role(P, monkey)
+        ->  sort(0, @=<, L, [_-(ToR-ToC)|_])     % monkey: closest to the ball
+        ;   sort(0, @>=, L, [_-(ToR-ToC)|_])     % human: farthest from the monkey
+        ),
+        retract(pos(P, _)), assertz(pos(P, ToR-ToC)),
+        format('  ~w used the spring and jumped to ~w.~n', [P, ToR-ToC]),
+        arrive(P, ToR-ToC) ).
 use_pending(P, _) :- format('  ~w consumed an unknown item.~n', [P]).
 
 % One closing line, printed once, when the game ends
@@ -848,7 +934,9 @@ instructions :-
     format('  items and the ball are collected automatically when you step on them~n'),
     format('  use(golden)    golden ball: +2 points~n'),
     format('  use(feint)     feint: the next pass cannot be intercepted~n'),
+    format('  use(magnet)    magnet: the next 2 steps pull in items and a loose ball from the 8 surrounding cells~n'),
     format('  use(boots,R,C) boots: move 2 cells in a straight line~n'),
+    format('  use(spring,R,C) spring: jump 1 or 2 cells in any direction to an empty cell~n'),
     format('  Items on the floor are collected automatically; the bag holds 2; unused items expire in 6 turns~n'),
     format('  Passing straight back to the player who just threw to you scores nothing.~n'),
     format('  quit.          end the game~n~n'),
@@ -960,7 +1048,16 @@ finish_line :- show, report.
 
 random_cmd(C) :-
     random(0, 100, R),
-    (   inventory(you, Inv), select(Item-_, Inv, _), R < 40 -> C = use(Item)
+    (   inventory(you, Inv), select(Item-_, Inv, _), R < 40
+    ->  (   Item == boots
+        ->  findall(T, legal_boot_move(you, T), Ts),
+            ( Ts \== [] -> random_member(T, Ts), T = R2-C2, C = use(boots, R2, C2)
+            ; C = wait )
+        ;   Item == spring
+        ->  findall(T, legal_spring_move(you, T), Ts),
+            ( Ts \== [] -> random_member(T, Ts), T = R2-C2, C = use(spring, R2, C2)
+            ; C = wait )
+        ;   C = use(Item) )
     ;   ball(held(you)), pos(you, From), findall(T, pass_target(From, T), Ts), Ts \== [], R < 60
     ->  random_member(T, Ts), T = R2-C2, C = pass(R2, C2)
     ;   pos(you, P), role(you, R0), ( R0 == monkey -> Q = 8 ; Q = 4 ),
@@ -983,13 +1080,27 @@ pol(P) :-                       % standing on a golden ball -> take it
 pol(P) :-                       % AI item slot: use whatever was picked up (mirrors the player bag)
     pending(P, Item), !,
     retract(pending(P, Item)),
-    (   Item == golden -> add_score_n(P, 2)
-    ;   Item == feint  -> ( retractall(feint(P)), assertz(feint(P)) )
-    ;   true ).
+    sim_use_item(P, Item).
 pol(P) :-                       % golden ball in the bag -> spend it
     inventory(P, Inv), select(golden-_, Inv, Rest), !,
     retract(inventory(P, _)), assertz(inventory(P, Rest)),
     add_score_n(P, 2).
+pol(P) :-                       % magnet in the bag -> activate it
+    inventory(P, Inv), select(magnet-_, Inv, Rest), !,
+    retract(inventory(P, _)), assertz(inventory(P, Rest)),
+    sim_use_item(P, magnet).
+pol(P) :-                       % feint in the bag -> arm it
+    inventory(P, Inv), select(feint-_, Inv, Rest), !,
+    retract(inventory(P, _)), assertz(inventory(P, Rest)),
+    sim_use_item(P, feint).
+pol(P) :-                       % spring in the bag -> jump
+    inventory(P, Inv), select(spring-_, Inv, Rest), !,
+    retract(inventory(P, _)), assertz(inventory(P, Rest)),
+    sim_use_item(P, spring).
+pol(P) :-                       % boots in the bag -> run
+    inventory(P, Inv), select(boots-_, Inv, Rest), !,
+    retract(inventory(P, _)), assertz(inventory(P, Rest)),
+    sim_use_item(P, boots).
 pol(P) :-                       % a golden ball nearby and room in the bag -> go and get it
     inventory(P, Inv), length(Inv, N), N < 2,
     pos(P, Here),
@@ -1023,6 +1134,26 @@ support_fast(P) :-
 support_fast(_).
 
 % ---- helpers kept outside pol to avoid discontiguous warnings
+sim_use_item(P, golden) :- add_score_n(P, 2).
+sim_use_item(P, feint) :- retractall(feint(P)), assertz(feint(P)).
+sim_use_item(P, magnet) :- retractall(magnet(P, _)), assertz(magnet(P, 2)).
+sim_use_item(P, boots) :-
+    monkey_pos(MP),
+    findall(D-T, (legal_boot_move(P, T), dist(T, MP, D)), L),
+    (   L = [] -> true
+    ;   sort(0, @>=, L, [_-To|_]), move_raw(P, To),
+        ( ball(free(To)) -> take_free(P), if_monkey_takes(P) ; true ) ).
+sim_use_item(P, spring) :-
+    ball_pos(BP), monkey_pos(MP),
+    findall(K-T, (legal_spring_move(P, T),
+                  ( role(P, monkey) -> cdist(T, BP, K) ; dist(T, MP, K) )), L),
+    (   L = [] -> true
+    ;   (   role(P, monkey) -> sort(0, @=<, L, [_-(ToR-ToC)|_])
+        ;   sort(0, @>=, L, [_-(ToR-ToC)|_]) ),
+        move_raw(P, ToR-ToC),
+        ( ball(free(ToR-ToC)) -> take_free(P), if_monkey_takes(P) ; true ) ).
+sim_use_item(_, _).
+
 seek_step(P, Target, To) :-
     pos(P, Here), dist(Here, Target, D0),
     (   role(P, monkey) -> findall(T, cell_adj8(Here, T), Ns)
@@ -1042,14 +1173,14 @@ best_step_c(From, Target, N, To) :-          % Chebyshev distance for an 8-way m
 step_from(P, 8, T) :- cell_adj8(P, T).
 step_from(P, 4, T) :- cell_adj4(P, T).
 
-move_raw(P, To) :- retract(pos(P, _)), assertz(pos(P, To)), auto_item(P, To).
+move_raw(P, To) :- retract(pos(P, _)), assertz(pos(P, To)), auto_item(P, To), magnet_step(P, To).
 
 init_sim(Start) :-
     retractall(stat(_,_)), retractall(ground(_,_)), retractall(inventory(_,_)),
     retractall(role(_,_)), retractall(pos(_,_)), retractall(score(_,_)),
     retractall(turn(_)), retractall(plan(_,_)), retractall(plan_goal(_,_)),
     retractall(team_target(_)), retractall(last_pass(_,_)),
-    retractall(feint(_)), retractall(pending(_,_)), retractall(end_winner(_)),
+    retractall(feint(_)), retractall(magnet(_,_)), retractall(pending(_,_)), retractall(end_winner(_)),
     retractall(ball(_)), retractall(last_touch(_)),
     forall(member(P, [you,h1,h2]), assertz(inventory(P, []))),
     % Same starting triangle as a real game

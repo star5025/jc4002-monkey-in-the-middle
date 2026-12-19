@@ -28,6 +28,23 @@ Items (bag holds 2, an unused item expires after 6 turns):
 | `golden` | `use(golden)` | +2 points |
 | `feint` | `use(feint)` | the next pass cannot be intercepted |
 | `boots` | `use(boots,R,C)` | move 2 cells in a straight line (middle cell must be free) |
+| `magnet` | `use(magnet)` | the next 2 steps pull in every item on the 8 neighbouring cells and a loose ball |
+| `spring` | `use(spring,R,C)` | jump 1–2 cells in any direction to an empty cell (it may leap over other pieces) |
+
+`magnet` fires on your next two **steps** (any move, including a `boots` or
+`spring` landing). On each step a loose ball in the 8 neighbouring cells is
+pulled onto your cell and picked up normally (+1, and a monkey swaps roles just
+as if it had stepped on it); then every ground item in those cells is pulled in
+row-major order as long as there is room (bag < 2 for you, the single item slot
+for an AI), and once the bag/slot is full the remaining items stay where they
+are. Using the magnet is your action for that turn and does not move you: the
+two pulls happen on your next two steps. `spring` lands only on an empty cell
+and cannot land on a piece, but may jump over one; landing counts as a step, so
+it collects items and triggers a magnet like walking there. The AI players use
+the same five items through their single item slot on the following turn: the
+monkey's spring jumps towards the ball, a human's away from the monkey.
+A new item appears every third turn while fewer than two lie on the floor; its
+kind is drawn uniformly from the five.
 
 ## Running
 
@@ -62,9 +79,10 @@ after a manual toggle), a full-width header with a game-speed button (1x / 2x /
 mode accepts typed commands with method-template completion; Interactive mode
 uses an on-screen pad or WASD / arrow keys; when you are the monkey, a second
 2×2 cluster of diagonal buttons (Q / E / Z / C) appears beside the pad for
-8-way moves. Items in the bag also appear as buttons beside the pad: golden and
-feint are one click, while boots arm a target mode and highlight the legal
-landing cells. When you are human and hold the ball, a Pass button appears
+8-way moves. Items in the bag also appear as buttons beside the pad: golden,
+feint and magnet are one click, while boots and spring arm a target mode and
+highlight the legal landing cells (24 cells for the spring: 1–2 cells in any
+direction). When you are human and hold the ball, a Pass button appears
 beside the pad too: click it, then a highlighted cell, to throw 2 cells or hand
 off to an adjacent human (the monkey cannot pass, so the button is hidden).
 The pad and action buttons can be hidden. Output and
@@ -78,12 +96,13 @@ Item pickups and scores raise small toasts, a win/lose modal ends the
 game, and `/api/cmd` returns per-character snapshots so the board redraws one
 character at a time (you -> h1 -> h2). The backend log stays in English.
 
-The board draws characters, the ball and the three items as inline SVG icons:
+The board draws characters, the ball and the five items as inline SVG icons:
 the monkey face and human figure show each seat's role (the same style for you
 and the AI seats), and the cell of the character you control is highlighted with
 a bright ring and glow (blue as human, amber as monkey). The same icons are
 reused in the item bar and the help legend; the rules, logs and `transcript.txt`
-still use the letters `@ M h o G B F`.
+still use the letters `@ M h o g` on the board (the item kind is named in the
+log) and the item initials `G B F M S`.
 
 The page is responsive. Below 1181 px the three columns stack: the board takes
 the full width (up to 560 px), the info panel sits beside it when there is room
@@ -109,17 +128,18 @@ one command at a time and can be stopped halfway; neither writes
 
 | Button | What it plays |
 |---|---|
-| **Play a win** | the shortest route to 8 points, items skipped |
-| **Play a loss** | the full walkthrough, which also ends 8-x against you |
+| **Play a win** | the shortest route to 8 points, items skipped (seed 8) |
+| **Play a loss** | the full walkthrough, which also ends 8-x against you (seed 20) |
 
-The walkthrough is the interesting one: three kinds of item picked up and spent
-(`golden` +2, `feint` before a throw, `boots` jump), a throw into empty space and
+The walkthrough is the interesting one: all five kinds of item picked up and
+spent (`golden` +2, `feint` before a throw, `magnet` pulling items / the loose
+ball, `boots` jump, `spring` jump), a throw into empty space and
 the pickup that follows, completed passes, and at least one interception with the
 role swap. While a kind of item has not been shown yet it keeps the ball instead
 of throwing it back — otherwise the two AI players trade passes and reach 8 points
 in about ten turns, which is too short to demonstrate anything.
 
-URL forms: `?demo=win&seed=8`, `?demo=full&seed=9`, `?demo=lose&seed=2&hold=300`.
+URL forms: `?demo=win&seed=8`, `?demo=full&seed=20`, `?demo=lose&seed=2&hold=300`.
 `demo=full` is what the loss button runs; `demo=lose` is the older do-nothing
 script (loiter in a corner, never touch the ball) and no longer has a button.
 Preview overrides that are not persisted: `?theme=light|dark`, `?lang=zh|en`,
@@ -127,10 +147,13 @@ Preview overrides that are not persisted: `?theme=light|dark`, `?lang=zh|en`,
 
 **Reproducibility.** `seed=N` fixes the shuffle, and every command re-seeds from
 `(seed, turn)` because SWI keeps one random state per thread and the HTTP server
-gives each request to whichever worker is free. A game is close to, but not
-exactly, deterministic: if pyperplan fails once and the greedy fallback moves an
-agent instead, the rest of the game forks. Two runs of the same seed therefore
-show the same opening and a similar shape, not identical scores.
+gives each request to whichever worker is free. `pyperplan_runner.pl` also pins
+`PYTHONHASHSEED=6` for the planner process: Python randomises string hashes per
+process, so without it pyperplan picked a different (equally short) route on
+every run and the same seed replayed a different game. With the hash seed pinned
+the same seed and the same commands replay identically (the win demo always ends
+8–7–4 for you–h1–h2, the full walkthrough always ends 6–5–8); the only remaining
+fork is a planner failure that switches an agent to the greedy fallback.
 The **New game** button (and the end-of-game button) asks for a fresh random
 seed (1–999999) each time, so every new game shuffles the three starting seats
 and the initial ball holder differently; the player is still the monkey on
@@ -197,9 +220,19 @@ Two domains, chosen by role; three planning roles:
 | `baseline(N)` | win rate grouped by the player's starting role |
 | `rolebal(N)` | points scored as human vs as monkey |
 
-Most recent run (rule layer, 3 x 900 games pooled): **897 / 833 / 865**, chi-square 2.37, p ≈ 0.31.
-Single 900-game batches still swing by 2-3 seats, so read the pooled figure, not one batch.
-About 4% of games reach the 100-turn limit without a winner; average length is ~40 turns.
+Balance with all five items (same `pol/1` policy for the three seats, no planner):
+
+- `simstat(1800)`: you 597 / h1 558 / h2 602, 43 games without a winner;
+  chi-square 1.98 (df 2, p ≈ 0.37); average length 40.7 turns (~2.4% reach the 100-turn limit).
+- `rolebal(1200)`: human 56.7% vs monkey 43.3% of all points, 17.8 points per game
+  (before the two items: 56.9% / 43.1%, 17.7).
+- `baseline(1200)`: starting as monkey wins 38.3% (148/386), starting as human 32.8%
+  (267/814) (before the two items: 38.4% / 29.2%).
+
+The two new items therefore leave the seat win rates and the human/monkey scoring
+share where they were; single batches still swing by 2-3 seats, so read the pooled
+figures. The earlier four-item run (3 x 900 pooled: 897 / 833 / 865, chi-square 2.37,
+p ≈ 0.31) is consistent with this.
 
 `handoff` accepts the four diagonal neighbours as well as the four orthogonal ones;
 long passes are still 2 cells. Goals: highest score wins, ties are resolved randomly

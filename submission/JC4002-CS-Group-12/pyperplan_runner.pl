@@ -12,6 +12,12 @@
 :- use_module(library(readutil)).
 :- use_module(library(pcre)).
 
+% Python randomises string hashes per process, so pyperplan used to break ties
+% between equally short plans differently on every call: the same seed replayed
+% a different game. Pinning PYTHONHASHSEED makes every planner call repeatable,
+% so seed + commands always give the same game (and the same demos).
+:- setenv('PYTHONHASHSEED', '6').
+
 %% run_pyperplan_soln(+Exe, +DomainPDDL, +ProblemPDDL, -Actions:list) is det.
 %  Calls pyperplan (no redirection). Expects solver to write ProblemPDDL+'.soln'.
 %  After the process exits, reads and parses that .soln file.

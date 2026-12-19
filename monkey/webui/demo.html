@@ -20,6 +20,7 @@
     --cell-ball-bg:#2a2a1c; --cell-ball-fg:#d9d58a;
     --cell-item-bg:#2b2340;
     --item-gold:#e8c34a; --item-boots:var(--teal); --item-feint:var(--violet);
+    --item-magnet:#E0688A; --item-spring:#7BC96F;
     --item-fg:#EDE8F5;
     --coord:#77777c; --cell-edge:rgba(255,255,255,.035);
     --role-human:#5B8FDD; --role-monkey:#D08A1E;
@@ -55,6 +56,7 @@
     --cell-ball-bg:#F5F2D8; --cell-ball-fg:#6B6412;
     --cell-item-bg:#EFEAF9;
     --item-gold:#C9A227; --item-boots:#2C8C84; --item-feint:#7C63C4;
+    --item-magnet:#C0446C; --item-spring:#3E8E4A;
     --item-fg:#3A2F5C;
     --coord:#8E98A8; --cell-edge:rgba(15,23,42,.04);
     --role-human:#2F6FB0; --role-monkey:#B0741A;
@@ -207,6 +209,8 @@
   .cell.item.golden{box-shadow:inset 0 0 0 2px var(--item-gold)}
   .cell.item.boots{box-shadow:inset 0 0 0 2px var(--item-boots)}
   .cell.item.feint{box-shadow:inset 0 0 0 2px var(--item-feint)}
+  .cell.item.magnet{box-shadow:inset 0 0 0 2px var(--item-magnet)}
+  .cell.item.spring{box-shadow:inset 0 0 0 2px var(--item-spring)}
   .cell.hold{outline:2px dashed var(--gold);outline-offset:-3px}
   .coord{font-size:max(9px,calc(var(--bs,520px) * 0.019));color:var(--coord);position:absolute;top:4px;left:6px;
     font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.01em}
@@ -216,6 +220,8 @@
   .cell.item.golden .g{color:var(--item-gold)}
   .cell.item.boots .g{color:var(--item-boots)}
   .cell.item.feint .g{color:var(--item-feint)}
+  .cell.item.magnet .g{color:var(--item-magnet)}
+  .cell.item.spring .g{color:var(--item-spring)}
   .bp{display:none}
   .bp.ballpin{display:block;position:absolute;bottom:4px;right:5px;width:calc(var(--bs,520px) * 0.02);height:calc(var(--bs,520px) * 0.02);
     min-width:8px;min-height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1px var(--panel)}
@@ -229,6 +235,8 @@
   .bx .bi.golden{border-color:var(--item-gold);color:var(--item-gold)}
   .bx .bi.boots{border-color:var(--item-boots);color:var(--item-boots)}
   .bx .bi.feint{border-color:var(--item-feint);color:var(--item-feint)}
+  .bx .bi.magnet{border-color:var(--item-magnet);color:var(--item-magnet)}
+  .bx .bi.spring{border-color:var(--item-spring);color:var(--item-spring)}
   .bx .bi .ic{display:block;width:72%;height:72%}
 
   /* ----------------------------------------------------------------- stats */
@@ -271,6 +279,8 @@
   .chip{background:var(--panel2);border:1px solid var(--line);border-radius:20px;
     padding:3px 9px;font-size:12px;color:var(--text)}
   .chip b{color:var(--gold);font-weight:600}
+  .chip.magnet-on{background:var(--cell-item-bg);border-color:var(--item-magnet);color:var(--item-magnet);font-weight:600}
+  .chip.magnet-on .sw{margin-right:5px}
   .muted{color:var(--muted);font-size:12px}
   .sw{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:5px;
     background:var(--cell-item-bg);font-size:11px;font-weight:700;color:var(--item-fg);
@@ -279,6 +289,8 @@
   .sw.g{box-shadow:inset 0 0 0 2px var(--item-gold);color:var(--item-gold)}
   .sw.b{box-shadow:inset 0 0 0 2px var(--item-boots);color:var(--item-boots)}
   .sw.f{box-shadow:inset 0 0 0 2px var(--item-feint);color:var(--item-feint)}
+  .sw.m{box-shadow:inset 0 0 0 2px var(--item-magnet);color:var(--item-magnet)}
+  .sw.s{box-shadow:inset 0 0 0 2px var(--item-spring);color:var(--item-spring)}
   .sw.p{box-shadow:inset 0 0 0 2px var(--blue);color:var(--blue)}
 
   /* ------------------------------------------------------- game over modal */
@@ -333,6 +345,8 @@
   .toast.item .t-ic{background:var(--cell-item-bg);color:var(--item-fg);box-shadow:inset 0 0 0 2px var(--item-gold)}
   .toast.item.boots .t-ic{box-shadow:inset 0 0 0 2px var(--item-boots)}
   .toast.item.feint .t-ic{box-shadow:inset 0 0 0 2px var(--item-feint)}
+  .toast.item.magnet .t-ic{box-shadow:inset 0 0 0 2px var(--item-magnet)}
+  .toast.item.spring .t-ic{box-shadow:inset 0 0 0 2px var(--item-spring)}
   .toast.error{border-color:var(--red)}
   .toast.error .t-ic{background:var(--badge-lose-bg);color:var(--badge-lose-fg);font-size:14px}
   .error-toast-wrap{position:fixed;left:0;right:0;top:72px;z-index:75;display:flex;flex-direction:column;
@@ -581,7 +595,7 @@
         <button id="demoBtn" class="ghost-btn" type="button" aria-haspopup="true" aria-expanded="false"></button>
         <div id="demoMenu" class="menu" hidden role="menu">
           <button id="demowin" class="menu-item win" type="button" role="menuitem"><span data-i18n="playWin">▶ Play a win</span><span class="menu-sub" data-i18n="playWinSub">Shortest winning walkthrough · seed 8</span></button>
-          <button id="demolose" class="menu-item lose" type="button" role="menuitem"><span data-i18n="playLose">▶ Play a loss</span><span class="menu-sub" data-i18n="playLoseSub">Full-rules walkthrough · seed 9</span></button>
+          <button id="demolose" class="menu-item lose" type="button" role="menuitem"><span data-i18n="playLose">▶ Play a loss</span><span class="menu-sub" data-i18n="playLoseSub">Full-rules walkthrough · seed 20</span></button>
           <div class="menu-sep"></div>
           <button id="demostop" class="menu-item" type="button" role="menuitem" disabled data-i18n="stopDemo">■ Stop demo</button>
         </div>
@@ -719,11 +733,12 @@ const demoMenu = document.getElementById('demoMenu');
 const langBtn = document.getElementById('langBtn');
 const langMenu = document.getElementById('langMenu');
 
-const ITEM_GLYPH = { golden: 'G', boots: 'B', feint: 'F' };
-const ITEM_CLASS = { golden: 'golden', boots: 'boots', feint: 'feint' };
-const ITEM_NAME_KEY = { golden: 'itemGolden', boots: 'itemBoots', feint: 'itemFeint' };
-const ITEM_SW = { golden: 'g', boots: 'b', feint: 'f' };
-const ITEM_HINT = { golden: 'hintUseGolden', feint: 'hintUseFeint', boots: 'hintUseBoots' };
+const ITEM_GLYPH = { golden: 'G', boots: 'B', feint: 'F', magnet: 'M', spring: 'S' };
+const ITEM_CLASS = { golden: 'golden', boots: 'boots', feint: 'feint', magnet: 'magnet', spring: 'spring' };
+const ITEM_NAME_KEY = { golden: 'itemGolden', boots: 'itemBoots', feint: 'itemFeint', magnet: 'itemMagnet', spring: 'itemSpring' };
+const ITEM_SW = { golden: 'g', boots: 'b', feint: 'f', magnet: 'm', spring: 's' };
+const ITEM_HINT = { golden: 'hintUseGolden', feint: 'hintUseFeint', boots: 'hintUseBoots', magnet: 'hintUseMagnet', spring: 'hintUseSpring' };
+const TARGET_ITEMS = { boots: 1, spring: 1 };
 
 /* Inline SVG icons for the board, item buttons and legends. Frontend only:
    the backend, transcript.txt and help text still use @ M h o G B F. */
@@ -734,6 +749,8 @@ const ICON_INNER = {
   golden: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7l1.5 3.1 3.4.5-2.5 2.4.6 3.4L12 15l-3 1.4.6-3.4L7.1 10.6l3.4-.5z" fill="currentColor"/>',
   boots: '<path d="M8 3v10.5c0 1.4-.7 2.2-2 2.8-1.4.6-2 1.4-2 2.7V20h14v-1.8c0-1.7-1.1-2.7-3-3.1l-3.5-.7V3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 17.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   feint: '<path d="M13 2.5L5.5 13H11l-1 8.5L18.5 11H13z" fill="currentColor"/>',
+  magnet: '<path d="M5 4v8a7 7 0 0 0 14 0V4h-4v8a3 3 0 0 1-6 0V4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 7.5h4M15 7.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  spring: '<path d="M12 20V7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6.5 11.5L12 5l5.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   pass: '<circle cx="6.5" cy="15.5" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 11c2-4.5 5.5-6.5 9.5-6.5M17.5 1.5l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 const iconSvg = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON_INNER[name] || ''}</svg>`;
@@ -764,6 +781,8 @@ const HELPS_EN = `
   <div class="cmdrow"><code>use(golden)</code><span>Golden ball: +2 points.</span></div>
   <div class="cmdrow"><code>use(feint)</code><span>Feint: your next pass cannot be intercepted.</span></div>
   <div class="cmdrow"><code>use(boots,R,C)</code><span>Boots: move 2 cells in a straight line.</span></div>
+  <div class="cmdrow"><code>use(magnet)</code><span>Magnet: the next 2 steps pull in every item and a loose ball from the 8 surrounding cells.</span></div>
+  <div class="cmdrow"><code>use(spring,R,C)</code><span>Spring: jump 1 or 2 cells in any direction to an empty cell (it may leap over other pieces).</span></div>
   <div class="cmdrow"><code>quit</code><span>End this game.</span></div>
 
   <h2 style="margin-top:18px">Scoring</h2>
@@ -785,7 +804,9 @@ const HELPS_EN = `
   <h2 style="margin-top:18px">Items</h2>
   <div class="cmdrow"><span><i class="sw g">${iconSvg('golden')}</i>golden ball — <code>use(golden)</code> gives +2</span></div>
   <div class="cmdrow"><span><i class="sw b">${iconSvg('boots')}</i>boots — <code>use(boots,R,C)</code> moves 2 cells straight</span></div>
-  <div class="cmdrow"><span><i class="sw f">${iconSvg('feint')}</i>feint — <code>use(feint)</code> makes the next pass safe</span></div>`;
+  <div class="cmdrow"><span><i class="sw f">${iconSvg('feint')}</i>feint — <code>use(feint)</code> makes the next pass safe</span></div>
+  <div class="cmdrow"><span><i class="sw m">${iconSvg('magnet')}</i>magnet — <code>use(magnet)</code> pulls items / a loose ball from the 8 neighbours on the next 2 steps</span></div>
+  <div class="cmdrow"><span><i class="sw s">${iconSvg('spring')}</i>spring — <code>use(spring,R,C)</code> jumps 1–2 cells in any direction</span></div>`;
 
 const HELPS_ZH = `
   <h2>玩法说明</h2>
@@ -795,6 +816,8 @@ const HELPS_ZH = `
   <div class="cmdrow"><code>use(golden)</code><span>金球：+2 分。</span></div>
   <div class="cmdrow"><code>use(feint)</code><span>假动作：下一次传球无法被拦截。</span></div>
   <div class="cmdrow"><code>use(boots,R,C)</code><span>靴子：沿直线移动 2 格。</span></div>
+  <div class="cmdrow"><code>use(magnet)</code><span>磁铁：接下来 2 步自动吸取周围 8 格的所有道具和一个自由球。</span></div>
+  <div class="cmdrow"><code>use(spring,R,C)</code><span>跳板：向任意方向跳 1–2 格到空格（可越过其他角色）。</span></div>
   <div class="cmdrow"><code>quit</code><span>结束本局游戏。</span></div>
 
   <h2 style="margin-top:18px">计分</h2>
@@ -816,7 +839,9 @@ const HELPS_ZH = `
   <h2 style="margin-top:18px">道具</h2>
   <div class="cmdrow"><span><i class="sw g">${iconSvg('golden')}</i>金球 — <code>use(golden)</code> 得 +2 分</span></div>
   <div class="cmdrow"><span><i class="sw b">${iconSvg('boots')}</i>靴子 — <code>use(boots,R,C)</code> 直线移动 2 格</span></div>
-  <div class="cmdrow"><span><i class="sw f">${iconSvg('feint')}</i>假动作 — <code>use(feint)</code> 让下一次传球安全</span></div>`;
+  <div class="cmdrow"><span><i class="sw f">${iconSvg('feint')}</i>假动作 — <code>use(feint)</code> 让下一次传球安全</span></div>
+  <div class="cmdrow"><span><i class="sw m">${iconSvg('magnet')}</i>磁铁 — <code>use(magnet)</code> 接下来 2 步吸取周围 8 格的道具/自由球</span></div>
+  <div class="cmdrow"><span><i class="sw s">${iconSvg('spring')}</i>跳板 — <code>use(spring,R,C)</code> 向任意方向跳 1–2 格</span></div>`;
 
 const I18N = {
   en: {
@@ -829,7 +854,7 @@ const I18N = {
     playWin: '▶ Play a win',
     playWinSub: 'Shortest winning walkthrough · seed 8',
     playLose: '▶ Play a loss',
-    playLoseSub: 'Full-rules walkthrough · seed 9',
+    playLoseSub: 'Full-rules walkthrough · seed 20',
     stopDemo: '■ Stop demo',
     langTitle: 'Language',
     roleMonkey: 'You are the monkey',
@@ -854,13 +879,16 @@ const I18N = {
     errBootsTarget: 'Boots need a target cell: use(boots,R,C) (the item was not used).',
     errNoItem: 'No {item} in the bag.',
     errBootsMove: 'Boots move 2 cells and the path must be clear.',
-    errUnknown: 'Unknown command. Try wait, move(R,C), pass(R,C), use(golden|feint|boots,R,C) or quit.',
+    errSpringTarget: 'Spring needs a target cell: use(spring,R,C) (the item was not used).',
+    errSpringMove: 'The spring jumps 1 or 2 cells in any direction to an empty cell (it may leap over other pieces).',
+    errUnknown: 'Unknown command. Try wait, move(R,C), pass(R,C), use(golden|feint|magnet|boots|spring,R,C) or quit.',
     errUnbound: 'Fill in every argument, e.g. move(4,3) instead of move(R,C).',
     errGameOver: 'This game is over — press “New game” to play again.',
     errPickHighlighted: 'Pick a highlighted cell (press Esc to cancel).',
     errPassNoBall: 'You need the ball to pass.',
     errPassNoTarget: 'No legal pass target from here.',
     errBootsNoTarget: 'No legal target cell for the boots right now.',
+    errSpringNoTarget: 'No legal target cell for the spring right now.',
     errNetwork: 'Request failed: {msg}',
     errInternal: 'The backend hit an error — see the output log.',
     output: 'Output',
@@ -898,6 +926,8 @@ const I18N = {
     hintUseGolden: 'Golden ball: +2 points',
     hintUseFeint: 'Next pass cannot be intercepted',
     hintUseBoots: 'Boots: move 2 cells straight',
+    hintUseMagnet: 'Magnet: next 2 steps pull in items and a loose ball from the 8 surrounding cells',
+    hintUseSpring: 'Spring: jump 1–2 cells in any direction',
     hintQuit: 'End this game',
     hintSuggestFoot: '↑↓ select · Tab complete · Enter run · Esc close',
     splitterTitle: 'Drag to resize the two panels (double-click to reset)',
@@ -923,9 +953,14 @@ const I18N = {
     itemGolden: 'golden',
     itemBoots: 'boots',
     itemFeint: 'feint',
+    itemMagnet: 'magnet',
+    itemSpring: 'spring',
+    magnetActive: 'magnet: {n} step(s) left',
     itemBarLabel: 'Use items',
     bootsPickTarget: 'click a highlighted cell to jump there (Esc or click again to cancel)',
     bootsNoTarget: 'no legal target cell right now',
+    springPickTarget: 'click a highlighted cell to jump there (Esc or click again to cancel)',
+    springNoTarget: 'no legal target cell right now',
     passLabel: 'Pass',
     passBarLabel: 'Pass',
     passPickTarget: 'click a highlighted cell to pass there (Esc or click again to cancel)',
@@ -934,19 +969,19 @@ const I18N = {
     helpsHtml: HELPS_EN,
     tour: {
       boardTitle: 'The board',
-      boardText: 'This is the 7×7 board. The monkey face and human figure icons show each seat’s role; the cell of the character you control is highlighted with a bright ring (blue when you are human, amber when you are the monkey). The circle with seams is a loose ball, and the coin, boot and lightning icons are items on the floor. The dashed ring marks the current holder; a small gold dot marks the ball under a character. The board now takes most of the left area.',
+      boardText: 'This is the 7×7 board. The monkey face and human figure icons show each seat’s role; the cell of the character you control is highlighted with a bright ring (blue when you are human, amber when you are the monkey). The circle with seams is a loose ball, and the coin, boot, lightning, magnet and spring icons are items on the floor. The dashed ring marks the current holder; a small gold dot marks the ball under a character. The board now takes most of the left area.',
       infoTitle: 'Scores, roles and your bag',
       infoText: 'Each seat shows its current role and score. Below are who holds the ball, the turn counter and the target, then your backpack and the items lying on the ground. First to 8 points wins; the game ends after 100 turns.',
       cmdTitle: 'Command mode',
-      cmdText: 'Command mode sends one typed action per turn: <code>move(R,C)</code>, <code>pass(R,C)</code>, <code>wait</code>, <code>use(golden)</code>, <code>use(feint)</code> or <code>use(boots,R,C)</code>. Press Enter or click Run. Use “New game” to restart at any time.',
+      cmdText: 'Command mode sends one typed action per turn: <code>move(R,C)</code>, <code>pass(R,C)</code>, <code>wait</code>, <code>use(golden)</code>, <code>use(feint)</code>, <code>use(magnet)</code>, <code>use(boots,R,C)</code> or <code>use(spring,R,C)</code>. Press Enter or click Run. Use “New game” to restart at any time.',
       padTitle: 'Interactive mode',
-      padText: 'Interactive mode replaces typing with a move pad: click the arrows, or press <b>W A S D</b> / <b>↑ ← ↓ →</b> on the keyboard to move one cell. When you are the monkey, the four corner buttons unlock for diagonal moves — click them or press <b>Q E Z C</b>. Items in your bag appear as buttons beside the pad: click golden or feint to use them, or click boots and then a highlighted cell to jump. Use “Hide buttons” to hide the pad and keep playing with the keyboard; the board then gets the extra space. When you are human and hold the ball, a Pass button appears beside the pad: click it, then click a highlighted cell to throw 2 cells or hand off to an adjacent human.',
+      padText: 'Interactive mode replaces typing with a move pad: click the arrows, or press <b>W A S D</b> / <b>↑ ← ↓ →</b> on the keyboard to move one cell. When you are the monkey, the four corner buttons unlock for diagonal moves — click them or press <b>Q E Z C</b>. Items in your bag appear as buttons beside the pad: click golden, feint or magnet to use them, or click boots / spring and then a highlighted cell to jump there. Use “Hide buttons” to hide the pad and keep playing with the keyboard; the board then gets the extra space. When you are human and hold the ball, a Pass button appears beside the pad: click it, then click a highlighted cell to throw 2 cells or hand off to an adjacent human.',
       logTitle: 'Output log',
       logText: 'Every command and the game’s reply appear in this panel — including the AI’s planning messages, plan reuse, obsolete plans, interceptions and scoring. It fills the upper part of the right column and scrolls on its own.',
       splitTitle: 'Drag the divider',
       splitText: 'Drag the bar between Output and How to play to make one panel taller and the other shorter. The dividers between the board and the info panel, and between the game area and the right column, work the same way left to right. Double-click a divider (or focus it and press the arrow keys) to reset it.',
       demoTitle: 'Demo menu',
-      demoText: 'Click “Demo” to choose <b>Play a win</b> (shortest winning walkthrough, seed 8) or <b>Play a loss</b> (full-rules walkthrough, seed 9). While a demo is running you can stop it from the same menu. Button demos never write transcript.txt.',
+      demoText: 'Click “Demo” to choose <b>Play a win</b> (shortest winning walkthrough, seed 8) or <b>Play a loss</b> (full-rules walkthrough, seed 20). While a demo is running you can stop it from the same menu. Button demos never write transcript.txt.',
       helpsTitle: 'How to play',
       helpsText: 'The reference panel below the output: every command, the scoring rules, the symbol legend and the item list. It scrolls independently, so the output above never pushes it away.',
       themeTitle: 'Light and dark theme',
@@ -965,7 +1000,7 @@ const I18N = {
     playWin: '▶ 演示胜局',
     playWinSub: '最短获胜流程 · 种子 8',
     playLose: '▶ 演示败局',
-    playLoseSub: '完整规则流程 · 种子 9',
+    playLoseSub: '完整规则流程 · 种子 20',
     stopDemo: '■ 停止演示',
     langTitle: '语言',
     roleMonkey: '你是猴子',
@@ -990,13 +1025,16 @@ const I18N = {
     errBootsTarget: '靴子需要指定目标格：use(boots,R,C)（道具未被消耗）。',
     errNoItem: '背包里没有{item}。',
     errBootsMove: '靴子只能移动 2 格，且路径必须畅通。',
-    errUnknown: '无法识别的指令。可用：wait、move(R,C)、pass(R,C)、use(golden|feint|boots,R,C)、quit。',
+    errSpringTarget: '跳板需要指定目标格：use(spring,R,C)（道具未被消耗）。',
+    errSpringMove: '跳板只能向任意方向跳 1–2 格到空格（可越过其他角色）。',
+    errUnknown: '无法识别的指令。可用：wait、move(R,C)、pass(R,C)、use(golden|feint|magnet|boots|spring,R,C)、quit。',
     errUnbound: '请补全指令参数，例如用 move(4,3) 代替 move(R,C)。',
     errGameOver: '游戏已结束——请点击“新游戏”重新开始。',
     errPickHighlighted: '请点击高亮的合法格子（按 Esc 取消）。',
     errPassNoBall: '需要持球才能传球。',
     errPassNoTarget: '当前位置没有合法的传球目标。',
     errBootsNoTarget: '当前没有可用靴子落脚的格子。',
+    errSpringNoTarget: '当前没有可用跳板落脚的格子。',
     errNetwork: '请求失败：{msg}',
     errInternal: '后端发生错误，请查看输出日志。',
     output: '输出',
@@ -1034,6 +1072,8 @@ const I18N = {
     hintUseGolden: '金球：+2 分',
     hintUseFeint: '下一次传球无法被拦截',
     hintUseBoots: '靴子：直线移动 2 格',
+    hintUseMagnet: '磁铁：接下来 2 步吸取周围 8 格的道具/自由球',
+    hintUseSpring: '跳板：向任意方向跳 1–2 格',
     hintQuit: '结束本局游戏',
     hintSuggestFoot: '↑↓ 选择 · Tab 补全 · Enter 执行 · Esc 关闭',
     splitterTitle: '拖动调整两个面板高度（双击恢复默认）',
@@ -1059,9 +1099,14 @@ const I18N = {
     itemGolden: '金球',
     itemBoots: '靴子',
     itemFeint: '假动作',
+    itemMagnet: '磁铁',
+    itemSpring: '跳板',
+    magnetActive: '磁铁生效：还剩 {n} 步',
     itemBarLabel: '使用道具',
     bootsPickTarget: '点击高亮格子跳到该处（Esc 或再次点击取消）',
     bootsNoTarget: '当前没有可落脚的格子',
+    springPickTarget: '点击高亮格子跳到该处（Esc 或再次点击取消）',
+    springNoTarget: '当前没有可落脚的格子',
     passLabel: '传球',
     passBarLabel: '传球',
     passPickTarget: '点击高亮格子将球传至该处（Esc 或再次点击取消）',
@@ -1070,19 +1115,19 @@ const I18N = {
     helpsHtml: HELPS_ZH,
     tour: {
       boardTitle: '棋盘',
-      boardText: '这是 7×7 棋盘。猴脸和人物图标表示每个座位的角色；你操控的角色所在格有高亮圆环（你是人类时为蓝色，你是猴子时为琥珀色）。带缝线的圆形是地上的球，金币、靴子和闪电图标是地上的道具。虚线环表示当前持球者，金色小点表示角色脚下的球。棋盘现在占据左侧主要空间。',
+      boardText: '这是 7×7 棋盘。猴脸和人物图标表示每个座位的角色；你操控的角色所在格有高亮圆环（你是人类时为蓝色，你是猴子时为琥珀色）。带缝线的圆形是地上的球，金币、靴子、闪电、磁铁和跳板图标是地上的道具。虚线环表示当前持球者，金色小点表示角色脚下的球。棋盘现在占据左侧主要空间。',
       infoTitle: '分数、角色与背包',
       infoText: '每个座位显示当前角色和分数；下方是持球者、回合数与目标分数，再往下是你的背包和地面上的道具。先到 8 分者获胜，最多 100 回合。',
       cmdTitle: '指令模式',
-      cmdText: '指令模式每回合输入一条指令：<code>move(R,C)</code>、<code>pass(R,C)</code>、<code>wait</code>、<code>use(golden)</code>、<code>use(feint)</code> 或 <code>use(boots,R,C)</code>。按回车或点击“执行”。随时可用“新游戏”重开。',
+      cmdText: '指令模式每回合输入一条指令：<code>move(R,C)</code>、<code>pass(R,C)</code>、<code>wait</code>、<code>use(golden)</code>、<code>use(feint)</code>、<code>use(magnet)</code>、<code>use(boots,R,C)</code> 或 <code>use(spring,R,C)</code>。按回车或点击“执行”。随时可用“新游戏”重开。',
       padTitle: '交互模式',
-      padText: '交互模式用方向按钮代替输入：点击箭头，或按键盘 <b>W A S D</b> / <b>↑ ← ↓ →</b> 移动一格。当你是猴子时，四个角的方向按钮会解锁，可以点击或按 <b>Q E Z C</b> 斜向移动。背包里的道具会显示在方向按钮旁边的道具按钮中：点击金球或假动作直接使用；点击靴子后再点击高亮格子跳到该处。点击“隐藏按钮”可以收起方向按钮，继续用键盘操作，棋盘会占用多出来的空间。当你是人类且持球时，方向按钮旁会出现“传球”按钮：点击它，再点击高亮格子即可传出 2 格或传给相邻玩家。',
+      padText: '交互模式用方向按钮代替输入：点击箭头，或按键盘 <b>W A S D</b> / <b>↑ ← ↓ →</b> 移动一格。当你是猴子时，四个角的方向按钮会解锁，可以点击或按 <b>Q E Z C</b> 斜向移动。背包里的道具会显示在方向按钮旁边的道具按钮中：点击金球、假动作或磁铁直接使用；点击靴子或跳板后再点击高亮格子跳到该处。点击“隐藏按钮”可以收起方向按钮，继续用键盘操作，棋盘会占用多出来的空间。当你是人类且持球时，方向按钮旁会出现“传球”按钮：点击它，再点击高亮格子即可传出 2 格或传给相邻玩家。',
       logTitle: '输出日志',
       logText: '每条指令和游戏回复都会显示在这里，包括 AI 的规划消息、计划复用、过期重规划、拦截与得分。它位于右侧上半区，可独立滚动。',
       splitTitle: '可拖动分隔条',
       splitText: '拖动输出面板和玩法说明之间的分隔条，可以拉长一个面板并让另一个相应缩短；棋盘与数据面板之间、游戏区域与右侧输出栏之间的分隔条同样可以左右拖动调整宽度。双击分隔条（或聚焦后按方向键）恢复默认。',
       demoTitle: '演示菜单',
-      demoText: '点击“演示”打开菜单，可选择“演示胜局”（种子 8 的最短获胜流程）或“演示败局”（种子 9 的完整规则流程），运行中可随时停止。按钮演示不会写入 transcript.txt。',
+      demoText: '点击“演示”打开菜单，可选择“演示胜局”（种子 8 的最短获胜流程）或“演示败局”（种子 20 的完整规则流程），运行中可随时停止。按钮演示不会写入 transcript.txt。',
       helpsTitle: '玩法说明',
       helpsText: '输出面板下方是完整的参考面板：所有指令、计分规则、符号图例和道具说明，可独立滚动。',
       themeTitle: '浅色与深色主题',
@@ -1623,10 +1668,13 @@ function render(s) {
   const inv = s.inv.length
     ? s.inv.map(x => `<span class="chip">${fmtItem(x)}</span>`).join('')
     : `<span class="chip muted">${t('empty')}</span>`;
+  const magChip = (s.magnet && s.magnet.you > 0)
+    ? `<span class="chip magnet-on"><span class="sw m">${iconSvg('magnet')}</span>${escapeHtml(t('magnetActive', { n: s.magnet.you }))}</span>`
+    : '';
   const gnd = s.ground.length
     ? s.ground.map(g => { const [it, cell] = g.split('@'); return `${itemName(it)}${t('at')}${cell}`; }).join(', ')
     : t('nothing');
-  bagEl.innerHTML = `<span class="muted">${t('backpack')}</span>${inv}
+  bagEl.innerHTML = `<span class="muted">${t('backpack')}</span>${inv}${magChip}
     <span class="muted" style="margin-left:8px">${t('groundLabel')}</span><span class="chip">${gnd}</span>`;
 
   const ballTxt = s.holder ? t('heldBy', { who: s.holder }) : (s.ball_at ? t('onGroundAt', { cell: s.ball_at }) : '—');
@@ -1653,7 +1701,8 @@ function syncPadDisabled() {
   document.querySelectorAll('.itembtn[data-item]').forEach(b => {
     const item = b.dataset.item;
     const owned = !!s && (invCounts(s.inv)[item] || 0) > 0;
-    const noTarget = item === 'boots' && owned && legalBootTargets(s).length === 0;
+    const noTarget = owned && ((item === 'boots' && legalBootTargets(s).length === 0)
+                            || (item === 'spring' && legalSpringTargets(s).length === 0));
     const blocked = !owned || noTarget;
     b.disabled = off;                       // only busy/game-over blocks clicks;
     b.classList.toggle('unavailable', blocked);   // rule-blocked buttons explain themselves
@@ -1695,6 +1744,24 @@ function legalBootTargets(s) {
     }
   }
   return [...seen.values()];
+}
+/* Spring: jump 1 or 2 cells in any direction (Chebyshev distance) to an empty
+   cell; pieces in between are leapt over. Mirrors legal_spring_move/2. */
+function legalSpringTargets(s) {
+  if (!s || s.status !== 'playing' || !s.pos || !s.pos.you) return [];
+  const from = String(s.pos.you).split('-').map(Number);
+  if (from.length !== 2 || from.some(isNaN)) return [];
+  const occ = new Set([s.pos.you, s.pos.h1, s.pos.h2].filter(Boolean));
+  const out = [];
+  for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+    const d = Math.max(Math.abs(dr), Math.abs(dc));
+    if (d < 1 || d > 2) continue;
+    const r = from[0] + dr, c = from[1] + dc;
+    if (r < 1 || r > 7 || c < 1 || c > 7) continue;
+    if (occ.has(`${r}-${c}`)) continue;
+    out.push([r, c]);
+  }
+  return out;
 }
 function clearTargeting() {
   if (!targeting) return;
@@ -1776,27 +1843,30 @@ function armPass() {
 function renderItemBar(s) {
   if (!itemBarEl) return;
   const counts = invCounts(s.inv);
-  const kinds = ['golden', 'feint', 'boots'].filter(k => counts[k]);
+  const kinds = ['golden', 'feint', 'magnet', 'boots', 'spring'].filter(k => counts[k]);
   itemBarEl.hidden = !kinds.length;
   itemBarEl.setAttribute('aria-label', t('itemBarLabel'));
   if (!kinds.length) { itemBarEl.innerHTML = ''; return; }
-  const noTarget = legalBootTargets(s).length === 0;
   itemBarEl.innerHTML = kinds.map(k => {
     const cnt = counts[k] > 1 ? `<span class="item-cnt">×${counts[k]}</span>` : '';
     let title = t(ITEM_HINT[k] || k);
-    if (k === 'boots') title += ' — ' + t(noTarget ? 'bootsNoTarget' : 'bootsPickTarget');
-    return `<button class="itembtn${k === 'boots' && targeting === 'boots' ? ' armed' : ''}" type="button" data-item="${k}" title="${title}"><span class="sw ${ITEM_SW[k]}">${iconSvg(k)}</span><span>${itemName(k)}</span>${cnt}</button>`;
+    if (TARGET_ITEMS[k]) {
+      const none = (k === 'boots' ? legalBootTargets(s) : legalSpringTargets(s)).length === 0;
+      title += ' — ' + t(none ? (k === 'boots' ? 'bootsNoTarget' : 'springNoTarget')
+                              : (k === 'boots' ? 'bootsPickTarget' : 'springPickTarget'));
+    }
+    return `<button class="itembtn${targeting === k ? ' armed' : ''}" type="button" data-item="${k}" title="${escapeHtml(title)}"><span class="sw ${ITEM_SW[k]}">${iconSvg(k)}</span><span>${itemName(k)}</span>${cnt}</button>`;
   }).join('');
 }
-function armBoots() {
+function armItemTarget(kind) {
   if (mode !== 'interactive' || demoBusy || actionBusy || tourOpen) return;
   const s = lastState;
-  if (!s || s.status !== 'playing' || !(invCounts(s.inv).boots || 0)) return;
-  if (targeting === 'boots') { clearTargeting(); return; }
+  if (!s || s.status !== 'playing' || !(invCounts(s.inv)[kind] || 0)) return;
+  if (targeting === kind) { clearTargeting(); return; }
   clearTargeting();
-  const list = legalBootTargets(s);
+  const list = kind === 'boots' ? legalBootTargets(s) : legalSpringTargets(s);
   if (!list.length) return;
-  armTarget('boots', list, 'boot-target', '.itembtn[data-item="boots"]');
+  armTarget(kind, list, 'boot-target', `.itembtn[data-item="${kind}"]`);
 }
 
 /* ------------------------------------------------------- event toasts
@@ -1869,9 +1939,11 @@ function commandFailureText(log) {
   if (/monkey cannot pass/i.test(L)) return t('errMonkeyPass');
   if (/Cannot pass:/i.test(L)) return t('errPass');
   if (/Boots need a target/i.test(L)) return t('errBootsTarget');
+  if (/Spring needs a target/i.test(L)) return t('errSpringTarget');
   const noItem = /No (\w+) in the bag/i.exec(L);
   if (noItem) return t('errNoItem', { item: itemName(noItem[1]) });
   if (/Boots only move/i.test(L)) return t('errBootsMove');
+  if (/spring jumps/i.test(L)) return t('errSpringMove');
   if (/Unbound variables/i.test(L)) return t('errUnbound');
   if (/internal error/i.test(L)) return t('errInternal');
   if (/Unknown command|did nothing|bad syntax|no command received/i.test(L)) return t('errUnknown');
@@ -1982,7 +2054,8 @@ async function api(path, body) {
 const STEP_MS = 500;
 function stateSig(s) {
   return [s.board.join('/'), s.roles.you, s.roles.h1, s.roles.h2, s.holder, s.ball_at,
-          s.scores.you, s.scores.h1, s.scores.h2, s.inv.join(','), s.ground.join(',')].join('|');
+          s.scores.you, s.scores.h1, s.scores.h2, s.inv.join(','), s.ground.join(','),
+          s.magnet ? [s.magnet.you, s.magnet.h1, s.magnet.h2].join(',') : ''].join('|');
 }
 async function playSteps(d) {
   const steps = Array.isArray(d.steps) ? d.steps : [];
@@ -2049,7 +2122,9 @@ const COMMAND_TEMPLATES = [
   ['pass(R,C)', 'hintPass'],
   ['use(golden)', 'hintUseGolden'],
   ['use(feint)', 'hintUseFeint'],
+  ['use(magnet)', 'hintUseMagnet'],
   ['use(boots,R,C)', 'hintUseBoots'],
+  ['use(spring,R,C)', 'hintUseSpring'],
   ['quit', 'hintQuit']
 ];
 
@@ -2276,9 +2351,10 @@ if (itemBarEl) itemBarEl.addEventListener('click', e => {
   const item = btn.dataset.item;
   if (btn.classList.contains('unavailable')) {
     if (item === 'boots') showErrorToast(t('errBootsNoTarget'));
+    else if (item === 'spring') showErrorToast(t('errSpringNoTarget'));
     return;
   }
-  if (item === 'boots') { armBoots(); return; }
+  if (TARGET_ITEMS[item]) { armItemTarget(item); return; }
   if (mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
   const s = lastState;
   if (!s || s.status !== 'playing') return;
@@ -2290,7 +2366,7 @@ if (grid) grid.addEventListener('click', e => {
   if (!targeting || mode !== 'interactive' || demoBusy || tourOpen || actionBusy) return;
   const cell = e.target.closest('.cell');
   if (!cell) return;
-  const cls = targeting === 'boots' ? 'boot-target' : 'pass-target';
+  const cls = targeting === 'pass' ? 'pass-target' : 'boot-target';
   if (!cell.classList.contains(cls)) {
     showErrorToast(t('errPickHighlighted'));
     cell.classList.remove('denied');
@@ -2304,7 +2380,7 @@ if (grid) grid.addEventListener('click', e => {
   const r = Math.floor(i / 7) + 1, c = (i % 7) + 1;
   const kind = targeting;
   clearTargeting();
-  submitCmd(kind === 'boots' ? `use(boots,${r},${c})` : `pass(${r},${c})`);
+  submitCmd(kind === 'pass' ? `pass(${r},${c})` : `use(${kind},${r},${c})`);
 });
 
 const KEYMAP = { w: 'up', a: 'left', s: 'down', d: 'right',
@@ -2429,8 +2505,31 @@ function passOptions(s, you) {
   return out.sort((a, b) => (b.safe ? 1 : 0) - (a.safe ? 1 : 0));
 }
 
+// Use a movement item only when it moves closer to `goal` than walking.
+function bootsToward(s, you, goal) {
+  let best = null, bestD = manh(you, goal);
+  for (const [dr, dc] of DIRS4) {
+    const mid = [you[0] + dr, you[1] + dc], dst = [you[0] + 2 * dr, you[1] + 2 * dc];
+    if (!onBoard(mid) || !onBoard(dst) || !vacant(s, mid) || !vacant(s, dst)) continue;
+    const d = manh(dst, goal);
+    if (d < bestD) { bestD = d; best = dst; }
+  }
+  return best ? `use(boots,${best[0]},${best[1]})` : null;
+}
+function springToward(s, you, goal) {
+  let best = null, bestD = manh(you, goal);
+  for (const [r, c] of legalSpringTargets(s)) {
+    const d = manh([r, c], goal);
+    if (d < bestD) { bestD = d; best = [r, c]; }
+  }
+  return best ? `use(spring,${best[0]},${best[1]})` : null;
+}
+
 function decideWin(s) {
   const you = toCell(s.pos.you);
+  const bag = bagOf(s);
+  const has = k => bag.includes(k);
+  if (has('golden')) return 'use(golden)';    // free +2, never wasted
 
   // The monkey cannot throw: its only route is to stand on a passing line and
   // intercept, which is why `wait` exists.
@@ -2438,18 +2537,32 @@ function decideWin(s) {
     // Chase the ball. Camping on the midpoint looks clever but shuts the game
     // down: the planner sees the block and simply stops throwing.
     const tgt = s.ball_at ? toCell(s.ball_at) : toCell(s.pos[s.holder]);
-    const st = tgt ? stepToward(s, you, tgt) : null;
+    if (!tgt) return 'wait';
+    if (has('magnet')) return 'use(magnet)';
+    if (has('spring')) { const m = springToward(s, you, tgt); if (m) return m; }
+    if (has('boots')) { const m = bootsToward(s, you, tgt); if (m) return m; }
+    const st = stepToward(s, you, tgt);
     return st ? `move(${st[0]},${st[1]})` : 'wait';
   }
 
   if (s.holder === 'you') {
     const opts = passOptions(s, you);
-    if (opts.length) return `pass(${opts[0].to[0]},${opts[0].to[1]})`;
+    if (opts.length && opts[0].safe) return `pass(${opts[0].to[0]},${opts[0].to[1]})`;
+    if (opts.length && has('feint')) return 'use(feint)';   // protect a risky throw
     const hs = others(s).sort((a, b) => manh(you, a) - manh(you, b));
-    const step = hs.length ? stepToward(s, you, hs[0]) : null;
+    if (!hs.length) return opts.length ? `pass(${opts[0].to[0]},${opts[0].to[1]})` : 'wait';
+    if (has('magnet')) return 'use(magnet)';
+    if (has('spring')) { const m = springToward(s, you, hs[0]); if (m) return m; }
+    if (has('boots')) { const m = bootsToward(s, you, hs[0]); if (m) return m; }
+    if (opts.length) return `pass(${opts[0].to[0]},${opts[0].to[1]})`;
+    const step = stepToward(s, you, hs[0]);
     return step ? `move(${step[0]},${step[1]})` : 'wait';
   }
   const target = s.ball_at ? toCell(s.ball_at) : toCell(s.pos[s.holder]);
+  if (!target) return 'wait';
+  if (has('magnet')) return 'use(magnet)';
+  if (has('spring')) { const m = springToward(s, you, target); if (m) return m; }
+  if (has('boots')) { const m = bootsToward(s, you, target); if (m) return m; }
   const step = stepToward(s, you, target);
   return step ? `move(${step[0]},${step[1]})` : 'wait';
 }
@@ -2464,13 +2577,13 @@ function decideLose(s) {                     // loiter in a corner, never touch 
 
 /* ------------------------------------------------------------- full script
    One game that touches every rule instead of racing to 8 points: picks items
-   up off the floor, uses all three kinds, completes passes, deliberately gets
+   up off the floor, uses all five kinds, completes passes, deliberately gets
    intercepted once in a while (so the role swap shows), and collects a loose
    ball. Winning is explicitly not a goal here. */
 let fullState = null;
 function resetFull() {
   fullState = { feintArmed: false, passes: 0, sentRisky: 0,
-                used: { golden: false, feint: false, boots: false, loose: false } };
+                used: { golden: false, feint: false, magnet: false, boots: false, spring: false, loose: false } };
 }
 
 const bagOf = s => s.inv.map(x => x.replace(/\(\d+\)$/, ''));
@@ -2492,6 +2605,22 @@ function emptyPassTargets(s, you) {
     out.push(dst);
   }
   return out;
+}
+
+// Spring jumps 1 or 2 cells in any direction to an empty cell.
+function springStep(s, you, goal) {
+  const mp = monkeyCell(s);
+  let best = null, bestGain = -99;
+  for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+    const d = Math.max(Math.abs(dr), Math.abs(dc));
+    if (d < 1 || d > 2) continue;
+    const dst = [you[0] + dr, you[1] + dc];
+    if (!onBoard(dst) || !vacant(s, dst)) continue;
+    const gain = goal ? manh(you, goal) - manh(dst, goal)
+                      : (mp ? manh(you, mp) - manh(dst, mp) : 1);
+    if (gain > bestGain) { bestGain = gain; best = dst; }
+  }
+  return best ? `use(spring,${best[0]},${best[1]})` : null;
 }
 
 // Boots move two cells in a straight line (humans only) with a clear middle.
@@ -2518,13 +2647,23 @@ function decideFull(s) {
   const has = k => bag.includes(k);
 
   // ---- spend items first. They expire after six turns, so a bag that is
-  // collected but never used demonstrates nothing. All three work whether or
+  // collected but never used demonstrates nothing. They all work whether or
   // not you are holding the ball, which is why they sit above the holder test.
   if (has('golden')) { fullState.used.golden = true; return 'use(golden)'; }
   if (has('feint') && !fullState.feintArmed) {
     fullState.used.feint = true;
     fullState.feintArmed = true;          // arms the next throw, whenever it comes
     return 'use(feint)';
+  }
+  if (has('magnet')) {
+    fullState.used.magnet = true;
+    return 'use(magnet)';
+  }
+  if (has('spring')) {
+    const goal = s.holder === 'you' ? null
+               : (s.ball_at ? toCell(s.ball_at) : toCell(s.pos[s.holder]));
+    const sp = springStep(s, you, goal);
+    if (sp) { fullState.used.spring = true; return sp; }
   }
   if (has('boots')) {
     const goal = s.holder === 'you' ? null
@@ -2551,7 +2690,7 @@ function decideFull(s) {
     // back lets the two AI players trade passes and reach 8 points in ten turns,
     // which is far too short for a full demonstration. Holding it also stops
     // them scoring, so the clock works for us.
-    const unshown = ['golden', 'feint', 'boots'].filter(k => !fullState.used[k]);
+    const unshown = ['golden', 'feint', 'magnet', 'boots', 'spring'].filter(k => !fullState.used[k]);
     if (unshown.length && s.turn < 45) {
       const mp = monkeyCell(s);
       const away = mp ? [8 - mp[0], 8 - mp[1]] : [4, 4];
@@ -2659,10 +2798,11 @@ async function runDemo(modeArg, opt) {
 }
 
 /* Full walkthrough: one game that touches every rule, winning is not the goal.
-   Seed 9 is the one this was tuned against. */
-const FULL_SEED = 9;
+   Seed 20 is the one this was tuned against: it uses all five items (golden,
+   feint, magnet, boots, spring) and still ends 8-6-5 against the player. */
+const FULL_SEED = 20;
 
-// No button any more - reachable as ?demo=full&seed=9.
+// No button any more - reachable as ?demo=full&seed=20.
 const fullBtn = document.getElementById('demofull');
 if (fullBtn) fullBtn.onclick = async () => {
   if (demoBusy) return;
@@ -2676,7 +2816,7 @@ if (fullBtn) fullBtn.onclick = async () => {
 
 /* Win / lose scripts are the shortest possible route to a result; they skip the
    items on purpose. The script is fixed, so only some shuffles let it win. */
-const WIN_SEEDS = [8, 10, 17, 21];   // re-verified after the v2.0 AI/rules update; 8 wins first
+const WIN_SEEDS = [8];   // 8 wins 8-7-4 with the pinned planner hash seed
 
 document.getElementById('demowin').onclick = async () => {
   closeMenus();

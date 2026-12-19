@@ -63,7 +63,7 @@ state_json(State) :- state_json(active, State).
 state_json(Mode, _{ turn: T, max_turn: M, target: W,
               board: Board, scores: Scores, roles: Roles,
               holder: Holder, inv: Inv, ground: Ground,
-              status: Status, ball_at: BallAt, pos: Pos }) :-
+              status: Status, ball_at: BallAt, pos: Pos, magnet: Magnet }) :-
     turn(T), max_turn(M), win_score(W),
     size(N),
     findall(Row, (between(1, N, R), row_codes(R, Row)), Board),
@@ -79,6 +79,8 @@ state_json(Mode, _{ turn: T, max_turn: M, target: W,
     Pos = pos{ you: YS, h1: AS, h2: BS },
     (   inventory(you, Inv0) -> inv_strings(Inv0, Inv) ; Inv = [] ),
     findall(S, (ground(C, I), term_string(C, CS), format(string(S), '~w@~w', [I, CS])), Ground),
+    magnet_left(you, MY), magnet_left(h1, M1), magnet_left(h2, M2),
+    Magnet = _{ you: MY, h1: M1, h2: M2 },
     (   Mode == passive
     ->  (   end_winner(you) -> Status = win
         ;   end_winner(_)   -> Status = lose
