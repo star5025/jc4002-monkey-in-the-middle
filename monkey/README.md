@@ -140,7 +140,11 @@ same, which is why the page always sends one.
 The interface is in English: `@` is you (white ring = human, amber ring = monkey),
 the gold dashed ring marks the ball holder, items are drawn as `G` / `B` / `F`
 with a coloured border on the same purple tile, and a small gold dot means the
-ball lies under that character. All terminal output is English too, so it can be
+ball lies under that character. When a cell holds more than one thing (a
+character standing on an item, a loose ball lying on an item, or all three),
+the character / ball stays in the centre and every item that cannot take the
+centre is drawn as a small coloured badge in the bottom-left corner, so
+nothing is hidden. All terminal output is English too, so it can be
 copied straight into `transcript.txt`.
 
 ## Two pass predicates

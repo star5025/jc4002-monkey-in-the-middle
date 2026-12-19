@@ -219,6 +219,17 @@
   .bp{display:none}
   .bp.ballpin{display:block;position:absolute;bottom:4px;right:5px;width:calc(var(--bs,520px) * 0.02);height:calc(var(--bs,520px) * 0.02);
     min-width:8px;min-height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1px var(--panel)}
+  .bx{position:absolute;left:3px;bottom:3px;display:flex;gap:2px;pointer-events:none}
+  .bx:empty{display:none}
+  .bx .bi{display:flex;align-items:center;justify-content:center;
+    width:calc(var(--bs,520px) * 0.042);height:calc(var(--bs,520px) * 0.042);
+    min-width:13px;min-height:13px;border-radius:5px;
+    background:var(--cell-item-bg);border:1.5px solid var(--violet);color:var(--item-fg);
+    box-shadow:0 0 0 1px var(--panel)}
+  .bx .bi.golden{border-color:var(--item-gold);color:var(--item-gold)}
+  .bx .bi.boots{border-color:var(--item-boots);color:var(--item-boots)}
+  .bx .bi.feint{border-color:var(--item-feint);color:var(--item-feint)}
+  .bx .bi .ic{display:block;width:72%;height:72%}
 
   /* ----------------------------------------------------------------- stats */
   .stats{display:grid;grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr)) auto;gap:8px;
@@ -1508,7 +1519,7 @@ for (let r = 1; r <= 7; r++) {
   for (let c = 1; c <= 7; c++) {
     const d = document.createElement('div');
     d.className = 'cell';
-    d.innerHTML = `<span class="coord">${r}-${c}</span><span class="g"></span><span class="bp"></span>`;
+    d.innerHTML = `<span class="coord">${r}-${c}</span><span class="g"></span><span class="bp"></span><span class="bx"></span>`;
     grid.appendChild(d);
     cells.push(d);
   }
@@ -1522,6 +1533,14 @@ function parseGround(list) {            // ["boots@5-6", ...] -> {"5-6": "boots"
   });
   return map;
 }
+function parseGroundAll(list) {         // ["boots@5-6", "golden@5-6"] -> {"5-6": ["boots", "golden"]}
+  const map = {};
+  (list || []).forEach(s => {
+    const i = s.indexOf('@');
+    if (i > 0) { const c = s.slice(i + 1); (map[c] || (map[c] = [])).push(s.slice(0, i)); }
+  });
+  return map;
+}
 
 function idx(r, c) { return r * 7 + c; }
 
@@ -1529,7 +1548,7 @@ function render(s) {
   lastState = s;
   clearTargeting();
   const youIsMonkey = s.roles.you === 'monkey';
-  const ground = parseGround(s.ground);
+  const groundAll = parseGroundAll(s.ground);
   const holderIdx = s.holder ? holderCell(s) : -1;
   const ballCell = s.ball_at || '';         // "4-4" when the ball lies on a cell
 
@@ -1539,19 +1558,27 @@ function render(s) {
       const ch = s.board[r][c];
       const key = `${r + 1}-${c + 1}`;
       const el = cells[i];
+      const items = groundAll[key] || [];
+      const agent = ch === '@' ? (youIsMonkey ? 'monkey' : 'human')
+                  : ch === 'M' ? 'monkey' : ch === 'h' ? 'human' : '';
+      const looseBall = (ch === 'o') || (ballCell === key);
+      // A cell can hold several things at once (an agent on an item, a loose
+      // ball on an item, all three). The agent / ball / first item takes the
+      // centre, and every remaining item is drawn as a small coloured badge
+      // in the bottom-left corner so nothing is hidden.
+      const itemPrimary = !agent && !looseBall && items.length > 0;
+      const main = agent || (looseBall ? 'ball' : (items[0] || ''));
+      const extraItems = itemPrimary ? items.slice(1) : items;
       let cls = 'cell';
-      let icon = '';
       let itemCls = '';
 
-      if (ch === '@') { cls += ' you' + (youIsMonkey ? ' mk' : ''); icon = youIsMonkey ? 'monkey' : 'human'; }
-      else if (ch === 'M') { cls += ' monkey'; icon = 'monkey'; }
-      else if (ch === 'h') { cls += ' human'; icon = 'human'; }
-      else if (ch === 'o') { cls += ' ball'; icon = 'ball'; }
-      else if (ch === 'g') { cls += ' item'; }
+      if (ch === '@') { cls += ' you' + (youIsMonkey ? ' mk' : ''); }
+      else if (ch === 'M') { cls += ' monkey'; }
+      else if (ch === 'h') { cls += ' human'; }
+      else if (ch === 'o') { cls += ' ball'; }
 
-      if (ground[key]) {
-        const item = ground[key];
-        icon = item;
+      if (itemPrimary) {
+        const item = items[0];
         itemCls = ITEM_CLASS[item] || '';
         cls += ' item' + (itemCls ? ' ' + itemCls : '');
       }
@@ -1559,7 +1586,13 @@ function render(s) {
 
       const g = el.querySelector('.g');
       g.className = 'g' + (itemCls ? ' g-item' : '');
-      g.innerHTML = icon ? iconSvg(icon) : '';
+      g.innerHTML = main ? iconSvg(main) : '';
+
+      const bx = el.querySelector('.bx');
+      if (bx) bx.innerHTML = extraItems.map(it => {
+        const ic = ITEM_CLASS[it] || '';
+        return `<span class="bi${ic ? ' ' + ic : ''}">${iconSvg(it)}</span>`;
+      }).join('');
 
       // a small gold dot marks where the ball is, even if a character stands on it
       const bp = el.querySelector('.bp');
