@@ -1195,12 +1195,12 @@ if (splitterEl && sideEl) {
 
 /* --------------------------------------------------------------- board fit */
 /* The board column and the info panel are separated by a vertical divider
-   (#vsplitter). Without a saved preference the column hugs the board; after a
-   drag the column width is kept as a ratio of the board area. */
+   (#vsplitter). Without a saved preference the board column takes all the
+   room left by the minimum info panel (board max, panel min); after a drag the
+   column width is kept as a ratio of the board area. */
 const VSPLIT_KEY = 'mitm-vsplit';
 const VSPLIT_W = 12;
-const DEFAULT_INFO_W = 244;
-const MIN_INFO_W = 200;
+const MIN_INFO_W = 244;          // default: board takes the maximum, info panel the minimum
 const MIN_BOARD_COL = 210;
 let vsplitRatio = (() => {
   const q = new URLSearchParams(location.search).get('vsplit');
@@ -1223,8 +1223,7 @@ function fitBoard() {
   } else {
     const bh = boardboxEl.clientHeight - padY;
     const maxCol = Math.max(MIN_BOARD_COL, bw - VSPLIT_W - MIN_INFO_W);
-    const defaultCol = Math.min(bh, Math.max(MIN_BOARD_COL, bw - VSPLIT_W - DEFAULT_INFO_W));
-    let colW = vsplitRatio != null ? vsplitRatio * bw : defaultCol;
+    let colW = vsplitRatio != null ? vsplitRatio * bw : maxCol;
     colW = Math.max(MIN_BOARD_COL, Math.min(maxCol, colW));
     size = Math.min(bh, colW);
     if (boardcolEl) boardcolEl.style.width = Math.round(colW) + 'px';
