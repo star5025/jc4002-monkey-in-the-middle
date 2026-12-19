@@ -91,7 +91,10 @@ reset); a second vertical divider between the board and the info panel resizes
 those two areas the same way, and a third one between the game area and the
 right Output / How to play column widens or narrows that column (double-click
 or ArrowLeft / ArrowRight to reset any of them). By default the board gets the
-maximum size and the info panel its minimum width (244 px).
+maximum size and the info panel its minimum width (244 px). The info panel never
+scrolls sideways: when it is narrow (or its vertical scrollbar takes room) the
+ball / current-holder card wraps onto two lines and long values ellipsize
+instead of being clipped on the right.
 Item pickups and scores raise small toasts, a win/lose modal ends the
 game, and `/api/cmd` returns per-character snapshots so the board redraws one
 character at a time (you -> h1 -> h2). The backend log stays in English.
