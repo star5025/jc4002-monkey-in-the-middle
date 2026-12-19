@@ -101,7 +101,7 @@
     html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after{transition:none}
     body > .app, body > #tourOverlay{transition:none}
   }
-  .app{display:flex;flex-direction:column;height:100vh;min-height:0}
+  .app{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0}
   .wrap{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 12px var(--side-w,380px);gap:0;padding:12px 16px 16px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--card-shadow)}
   h1{font-size:18px;margin:0;font-weight:600;line-height:1.2}
@@ -113,9 +113,9 @@
   .topbar{flex:none;margin:8px 16px 0;padding:6px 16px;display:flex;align-items:center;gap:8px 12px;
     flex-wrap:wrap;min-height:48px;background:var(--panel);border:1px solid var(--line);
     border-radius:12px;box-shadow:var(--card-shadow)}
-  .brand{display:flex;flex-direction:column;gap:1px;margin-right:auto;min-width:0}
+  .brand{display:flex;flex-direction:column;gap:1px;min-width:0}
   .brand .titleline{display:flex;align-items:center;gap:8px}
-  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
   .icon-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;
     background:transparent;border:1px solid var(--line);border-radius:9px;color:var(--dim);cursor:pointer}
   .icon-btn:hover{background:var(--panel2);color:var(--text)}
@@ -318,7 +318,7 @@
   .mode-btn:disabled{opacity:.45;cursor:default}
   .mode-pane{display:flex;align-items:center;gap:10px;min-height:54px}
   #paneCommand{padding:0 2px}
-  #paneInteractive{justify-content:center;min-height:0;padding:4px 0}
+  #paneInteractive{justify-content:center;min-height:0;padding:4px 0;flex-wrap:wrap}
   #paneInteractive.pad-off{padding:0}
   .pad{display:flex;align-items:center;gap:16px;flex:none}
   .pad-main{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(2,76px);gap:10px}
@@ -437,18 +437,58 @@
   .tour-dot.on{background:var(--gold)}
   .tour-actions button{padding:8px 14px;font-size:13px}
 
-  @media (max-width:1020px){
+  @media (max-width:1180px){
     body{overflow:auto}
-    .app{height:auto;min-height:100vh}
-    .wrap{grid-template-columns:1fr;height:auto}
+    .app{height:auto;min-height:100vh;min-height:100dvh}
+    .wrap{grid-template-columns:minmax(0,1fr);height:auto}
     .wrap-splitter{display:none}
     .maincol{min-height:0}
-    .side{grid-template-rows:320px 12px auto;height:auto}
+    .side{grid-template-rows:min(320px,55vh) 12px auto;height:auto}
     .boardbox{flex:none;overflow:visible}
     .boardwrap{height:auto;flex-wrap:wrap;gap:12px}
     .boardcol{width:auto!important;height:auto}
     .vsplitter{display:none}
     .sideinfo{flex:1 1 260px;width:auto;max-width:none;height:auto;justify-content:flex-start}
+  }
+  @media (max-width:600px){
+    .topbar{margin:8px 10px 0;padding:6px 10px;gap:6px 8px;position:relative}
+    .top-actions{width:100%;margin-left:0;justify-content:space-between;gap:5px}
+    .top-actions .ghost-btn{padding:7px 8px;font-size:12.5px;gap:5px}
+    .top-actions .icon-btn{width:34px;height:34px}
+    .lang-btn{min-width:54px}
+    .speed-btn{min-width:46px;padding:7px 8px}
+    .menu-wrap{position:static}
+    .menu{left:0;right:0;top:calc(100% + 6px);min-width:0}
+    .wrap{padding:10px 10px 14px}
+    .boardbox{padding:8px}
+    .controls{padding:8px 10px}
+    .pad{gap:8px}
+    .pad-main{grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:8px}
+    .pad-diag{grid-template-columns:repeat(2,56px);grid-template-rows:repeat(2,56px);gap:8px}
+    .padbtn{width:56px;height:56px;border-radius:12px;font-size:24px}
+    .padbtn.diag{font-size:20px}
+    .item-bar,.pass-bar{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px;flex:0 1 auto;max-width:100%}
+    .itembtn{height:44px;min-width:0;flex:1 1 auto;max-width:180px;justify-content:center;padding:0 12px}
+    .tour-card{bottom:12px;padding:12px 14px}
+    .tour-actions{gap:6px}
+    .tour-actions button{padding:7px 11px}
+  }
+  @media (max-width:520px){
+    .legend{grid-template-columns:1fr}
+  }
+  @media (max-width:360px){
+    .topbar{margin:8px 8px 0;padding:6px 8px}
+    .top-actions .ghost-btn{padding:6px 7px;font-size:12px}
+    .top-actions .icon-btn{width:32px;height:32px}
+    .lang-btn{min-width:48px}
+    .speed-btn{min-width:42px;padding:6px 7px}
+    .wrap{padding:8px 8px 12px}
+    .controls{padding:8px}
+    .pad{gap:6px}
+    .pad-main{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:6px}
+    .pad-diag{grid-template-columns:repeat(2,48px);grid-template-rows:repeat(2,48px);gap:6px}
+    .padbtn{width:48px;height:48px;border-radius:10px;font-size:21px}
+    .padbtn.diag{font-size:18px}
   }
 </style>
 </head>
@@ -1225,10 +1265,10 @@ function fitBoard() {
   const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
   const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const bw = boardboxEl.clientWidth - padX;
-  const narrow = window.matchMedia('(max-width:1020px)').matches;
+  const narrow = window.matchMedia('(max-width:1180px)').matches;
   let size;
   if (narrow) {
-    size = Math.min(bw, 560, window.innerHeight * 0.62);
+    size = Math.min(bw, 560);
     if (boardcolEl) boardcolEl.style.width = '';
   } else {
     const bh = boardboxEl.clientHeight - padY;
@@ -1324,14 +1364,14 @@ function wrapAreaMetrics() {
 }
 function applyWrapSplit() {
   if (!wrapEl) return;
-  if (window.matchMedia('(max-width:1020px)').matches) {
+  if (window.matchMedia('(max-width:1180px)').matches) {
     wrapEl.style.removeProperty('--side-w');
     return;
   }
   const m = wrapAreaMetrics();
   if (m.width <= 0) return;
   const maxSide = Math.max(SIDE_MIN_W, m.width - WRAP_SPLIT_W - MAIN_MIN_W);
-  let sideW = wrapSplitRatio != null ? wrapSplitRatio * m.width : 380;
+  let sideW = wrapSplitRatio != null ? wrapSplitRatio * m.width : (m.width < 1400 ? 320 : 380);
   sideW = Math.max(SIDE_MIN_W, Math.min(maxSide, sideW));
   wrapEl.style.setProperty('--side-w', Math.round(sideW) + 'px');
   if (wrapSplitterEl) {

@@ -85,6 +85,15 @@ a bright ring and glow (blue as human, amber as monkey). The same icons are
 reused in the item bar and the help legend; the rules, logs and `transcript.txt`
 still use the letters `@ M h o G B F`.
 
+The page is responsive. Below 1181 px the three columns stack: the board takes
+the full width (up to 560 px), the info panel sits beside it when there is room
+or wraps underneath, and the Output / How to play column moves below the
+controls (the page scrolls vertically). Between 1181 and 1432 px the right
+column starts at 320 px instead of 380 px so the board keeps more room. Below
+600 px the header buttons compact onto one row, dropdown menus span the header
+width, the move pad shrinks to 56 px (48 px at 360 px and below), and the Pass
+and item buttons wrap under the pad; the board padding is reduced as well.
+
 The **Demo** menu has two entries. Both type a whole game into the command box
 one command at a time and can be stopped halfway; neither writes
 `transcript.txt` (only the URL form does).
