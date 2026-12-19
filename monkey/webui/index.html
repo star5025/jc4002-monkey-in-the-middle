@@ -2095,7 +2095,10 @@ async function startNewGame() {
   if (demoBusy) return;
   logEl.textContent = '';
   try {
-    const d = await api('/api/new', {});
+    // Fresh random seed per new game: without one the server pins seed 0 and
+    // every new game starts from the same seats and ball holder.
+    const seed = 1 + Math.floor(Math.random() * 999999);
+    const d = await api('/api/new', { seed });
     endDismissedKey = null;
     clearErrorToasts();
     render(d.state);

@@ -131,6 +131,11 @@ gives each request to whichever worker is free. A game is close to, but not
 exactly, deterministic: if pyperplan fails once and the greedy fallback moves an
 agent instead, the rest of the game forks. Two runs of the same seed therefore
 show the same opening and a similar shape, not identical scores.
+The **New game** button (and the end-of-game button) asks for a fresh random
+seed (1–999999) each time, so every new game shuffles the three starting seats
+and the initial ball holder differently; the player is still the monkey on
+turn 1. Without a seed the server pins seed 0 and every opening would be the
+same, which is why the page always sends one.
 
 The interface is in English: `@` is you (white ring = human, amber ring = monkey),
 the gold dashed ring marks the ball holder, items are drawn as `G` / `B` / `F`
