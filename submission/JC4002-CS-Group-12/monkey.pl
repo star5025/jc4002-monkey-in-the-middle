@@ -77,7 +77,8 @@ cell_adj8(R-C, R2-C2) :- member(DR, [-1,0,1]), member(DC, [-1,0,1]),
 step_mode(4, From, To) :- cell_adj4(From, To).
 step_mode(8, From, To) :- cell_adj8(From, To).
 
-% Handoff: one cell, orthogonal, only to an adjacent human (no midpoint, cannot be intercepted)
+% Handoff: one cell, 8-way (orthogonal or diagonal), only to an adjacent human
+% (no midpoint, cannot be intercepted)
 % Pass: 0 or 2 cells on each axis, but not a zero move
 pass_vec(DR, DC) :- member(DR, [-2,0,2]), member(DC, [-2,0,2]),
     (DR =\= 0 ; DC =\= 0).
@@ -405,11 +406,15 @@ use_item(P, magnet) :-
     format('  ~w used a magnet: the next 2 steps pull in items and a loose ball from the 8 surrounding cells.~n', [P]).
 use_item(_, _).
 
-% Boots: two cells in a straight line, the middle cell must be free
+% Boots: two cells in a straight line, the middle cell must be free.
+% Both steps must go in the same direction: From, M and T must be collinear
+% (an L-shaped two-step move was accepted before, against the documented rule).
 legal_boot_move(P, T) :-
     pos(P, From),
     ( role(P, monkey) -> cell_adj8(From, M), cell_adj8(M, T)
     ; cell_adj4(From, M), cell_adj4(M, T) ),
+    From = R0-C0, M = R1-C1, T = R2-C2,
+    2 * R1 =:= R0 + R2, 2 * C1 =:= C0 + C2,
     \+ agent_at(M), \+ agent_at(T), T \== From.
 
 % Spring: jump 1 or 2 cells in any direction (Chebyshev distance), landing on an

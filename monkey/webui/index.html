@@ -1715,7 +1715,7 @@ function syncPadDisabled() {
 /* ------------------------------------------------- interactive item buttons
    Items in the player's bag become buttons beside the move pad. Golden and
    feint are one-click actions; boots arms a target mode and highlights the
-   cells reachable by two legal steps with a clear middle (same rule as
+   cells two steps away in a straight line with a clear middle (same rule as
    legal_boot_move/2 in game.pl). */
 function legalBootTargets(s) {
   if (!s || s.status !== 'playing' || !s.pos || !s.pos.you) return [];
@@ -1726,18 +1726,16 @@ function legalBootTargets(s) {
     : [[-1, 0], [1, 0], [0, -1], [0, 1]];
   const occ = new Set([s.pos.you, s.pos.h1, s.pos.h2]);
   const seen = new Map();
-  for (const [dr1, dc1] of dirs) {
-    const mr = from[0] + dr1, mc = from[1] + dc1;
+  for (const [dr, dc] of dirs) {
+    const mr = from[0] + dr, mc = from[1] + dc;
     if (mr < 1 || mr > 7 || mc < 1 || mc > 7) continue;
     if (occ.has(`${mr}-${mc}`)) continue;
-    for (const [dr2, dc2] of dirs) {
-      const tr = mr + dr2, tc = mc + dc2;
-      if (tr < 1 || tr > 7 || tc < 1 || tc > 7) continue;
-      if (tr === from[0] && tc === from[1]) continue;
-      const key = `${tr}-${tc}`;
-      if (occ.has(key)) continue;
-      seen.set(key, [tr, tc]);
-    }
+    // second step must keep the same direction: straight line only
+    const tr = mr + dr, tc = mc + dc;
+    if (tr < 1 || tr > 7 || tc < 1 || tc > 7) continue;
+    const key = `${tr}-${tc}`;
+    if (occ.has(key)) continue;
+    seen.set(key, [tr, tc]);
   }
   return [...seen.values()];
 }
@@ -2023,6 +2021,11 @@ function fmtItem(x) {                       // "golden(5)" -> "golden 5"
 
 function holderCell(s) {
   const who = s.holder;
+  if (!who) return -1;
+  // pos is authoritative: scanning the board for the first 'h' put the gold
+  // ring on h1 whenever h2 was the holder and both AIs were human.
+  const p = s.pos && s.pos[who] ? toCell(s.pos[who]) : null;
+  if (p && p.length === 2 && !isNaN(p[0]) && !isNaN(p[1])) return idx(p[0] - 1, p[1] - 1);
   let code = who === 'you' ? '@' : (s.roles[who] === 'monkey' ? 'M' : 'h');
   for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++)
     if (s.board[r][c] === code) return idx(r, c);

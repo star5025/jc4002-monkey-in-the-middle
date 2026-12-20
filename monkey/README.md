@@ -27,7 +27,7 @@ Items (bag holds 2, an unused item expires after 6 turns):
 |---|---|---|
 | `golden` | `use(golden)` | +2 points |
 | `feint` | `use(feint)` | the next pass cannot be intercepted |
-| `boots` | `use(boots,R,C)` | move 2 cells in a straight line (middle cell must be free) |
+| `boots` | `use(boots,R,C)` | move 2 cells in a straight line (both steps in the same direction, middle cell must be free) |
 | `magnet` | `use(magnet)` | the next 2 steps pull in every item on the 8 neighbouring cells and a loose ball |
 | `spring` | `use(spring,R,C)` | jump 1–2 cells in any direction to an empty cell (it may leap over other pieces) |
 
@@ -232,14 +232,15 @@ Two domains, chosen by role; three planning roles:
 | `baseline(N)` | win rate grouped by the player's starting role |
 | `rolebal(N)` | points scored as human vs as monkey |
 
-Balance with all five items (same `pol/1` policy for the three seats, no planner):
+Balance with all five items (same `pol/1` policy for the three seats, no planner),
+re-measured after boots became straight-line only:
 
-- `simstat(1800)`: you 597 / h1 558 / h2 602, 43 games without a winner;
-  chi-square 1.98 (df 2, p ≈ 0.37); average length 40.7 turns (~2.4% reach the 100-turn limit).
-- `rolebal(1200)`: human 56.7% vs monkey 43.3% of all points, 17.8 points per game
-  (before the two items: 56.9% / 43.1%, 17.7).
-- `baseline(1200)`: starting as monkey wins 38.3% (148/386), starting as human 32.8%
-  (267/814) (before the two items: 38.4% / 29.2%).
+- `simstat(3 × 1800)`: you 1799 / h1 1750 / h2 1733, 118 games without a winner;
+  chi-square 1.33 (df 2, p ≈ 0.51); average length 40.3 turns (~2.2% reach the 100-turn limit).
+- `rolebal(2 × 1200)`: human 56.5% vs monkey 43.5% of all points, 17.9 points per game
+  (single 1200 batches: 56.8% / 43.2%, 18.0; before the two items: 56.9% / 43.1%, 17.7).
+- `baseline(2 × 1200)`: starting as monkey wins 36.8% (292/793), starting as human 31.7%
+  (509/1607) (before the two items: 38.4% / 29.2%).
 
 The two new items therefore leave the seat win rates and the human/monkey scoring
 share where they were; single batches still swing by 2-3 seats, so read the pooled
