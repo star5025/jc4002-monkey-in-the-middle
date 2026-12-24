@@ -232,20 +232,28 @@ Two domains, chosen by role; three planning roles:
 | `baseline(N)` | win rate grouped by the player's starting role |
 | `rolebal(N)` | points scored as human vs as monkey |
 
-Balance with all five items (same `pol/1` policy for the three seats, no planner),
-re-measured after boots became straight-line only:
+Fairness run of 1000 games (single batch, fixed seed 20261224, shared `pol/1`
+policy for the three seats, no planner; raw rows in `../fairness/results_1000.tsv`,
+analysis in `../fairness/fairness_report.md`; the driver in
+`../fairness/fairness_1000.pl` reproduces the TSV byte for byte):
 
-- `simstat(3 × 1800)`: you 1799 / h1 1750 / h2 1733, 118 games without a winner;
-  chi-square 1.33 (df 2, p ≈ 0.51); average length 40.3 turns (~2.2% reach the 100-turn limit).
-- `rolebal(2 × 1200)`: human 56.5% vs monkey 43.5% of all points, 17.9 points per game
-  (single 1200 batches: 56.8% / 43.2%, 18.0; before the two items: 56.9% / 43.1%, 17.7).
-- `baseline(2 × 1200)`: starting as monkey wins 36.8% (292/793), starting as human 31.7%
-  (509/1607) (before the two items: 38.4% / 29.2%).
+- seats: you 319 / h1 319 / h2 349 wins, 13 games hit the 100-turn limit (no
+  winner). On the 987 decided games the win shares are 32.3% / 32.3% / 35.4%,
+  chi-square 1.82 (df 2, p ≈ 0.40) against equal seats; average length 40.0
+  turns (13-101, median 40), 18.0 points per game.
+- starting monkey: 339 of 987 decided games (34.3%, expected 33.3%;
+  chi-square 0.46, df 1, p ≈ 0.50); by seat 111/325, 119/343, 109/319.
+- `baseline`: starting as monkey 111/329 (33.7%), starting as human 208/671
+  (31.0%); difference 2.7 pp, chi-square 1.53 (p ≈ 0.22).
+- `rolebal`: human 10,152 points (56.4%) vs monkey 7,838 (43.6%); per seat
+  that is 5.08 vs 7.84 points per game - the monkey seat scores more per seat
+  to offset being outnumbered, and steals/interceptions swap the roles.
+- pass results: 5,395 delivered / 10,652 loose / 464 intercepted (16.5 per game).
 
-The two new items therefore leave the seat win rates and the human/monkey scoring
-share where they were; single batches still swing by 2-3 seats, so read the pooled
-figures. The earlier four-item run (3 x 900 pooled: 897 / 833 / 865, chi-square 2.37,
-p ≈ 0.31) is consistent with this.
+The same seed reproduces the built-in `simstat(1000)`, `rolebal(1000)` and
+`baseline(1000)` tables exactly. Earlier pooled runs (3 x 1800: chi-square 1.33,
+p ≈ 0.51; rolebal 56.5% / 43.5%; baseline 36.8% / 31.7%; before the two items
+38.4% / 29.2%) agree within sampling noise.
 
 `handoff` accepts the four diagonal neighbours as well as the four orthogonal ones;
 long passes are still 2 cells. Goals: highest score wins, ties are resolved randomly

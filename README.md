@@ -42,7 +42,7 @@ monkey/
 
 **规划器路径**按以下顺序查找：环境变量 `PYPERPLAN_EXE` → `~/.jc4002-venv/bin/pyperplan` → 作者机器的 Windows 路径 → PATH 上的 `pyperplan`。找不到时会打印 `[planner unavailable ...]` 警告并走贪心兜底（不再静默）。
 
-**演示种子**：赢 `?demo=win&seed=8`，全流程输局 `?demo=full&seed=9`（URL 方式会写 `transcript.txt`；页面 header 的 Demo 菜单按钮不会）。
+**演示种子**：赢 `?demo=win&seed=8`，规则综合演示输局 `?demo=full&seed=12`（URL 方式会写 `transcript.txt`；页面 header 的 Demo 菜单按钮不会）。
 
 ## 三、`archive/`
 
@@ -74,3 +74,10 @@ monkey/
 - 迁移前基线：标签 `pre-ui-merge`；正式 UI 迁移在分支 `feat/ui-formal` 上按改动拆分提交（正式页迁移、移除 `/demo` 路由、同步提交包与 ZIP、文档更新），随后合并回 `main` 并打标签 `ui-formal-2026-12-19`。
 - 回退单个改动用 `git revert <commit>`；整体回到迁移前用 `git checkout pre-ui-merge`（或 `git revert -m 1 ui-formal-2026-12-19`）。
 - 细节见 `UI优化Demo说明-2026-12-18.md` 第 7 节。
+
+## 七、公平性验证（1000 局，2026-12-24）
+
+- 目录 `fairness/`：`fairness_1000.pl`（驱动脚本）、`results_1000.tsv`（1000 局逐局原始数据）、`fairness_report.md`（中文报告：方法、表格、卡方检验、结论、局限）。
+- 方法：规则层模拟器，三个座位共用同一策略 `pol/1`、不调用规划器；开局猴子在 you/h1/h2 中均匀随机，初始位置与持球者随机；固定种子 `20261224`，重跑逐字节一致。
+- 结果：you 319 / h1 319 / h2 349 胜，13 局 100 回合上限无胜者；已决 987 局三座位胜率 32.3% / 32.3% / 35.4%（χ²=1.82，df=2，p≈0.40）；开局猴子胜率 34.3%（期望 33.3%，χ²=0.46，p≈0.50）；玩家开局猴 33.7% vs 开局人 31.0%（χ²=1.53，p≈0.22）；人类/猴子得分 56.4% / 43.6%（每座位场均 5.08 vs 7.84）；平均 40.0 回合、场均 18.0 分。
+- 复现：`swipl -q -s fairness/fairness_1000.pl -g "run_fairness(1000, 20261224, 'fairness/results_1000.tsv'), halt."`（项目根目录）；同种子下 `simstat(1000)` / `rolebal(1000)` / `baseline(1000)` 与 TSV 汇总一致。
