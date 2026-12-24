@@ -1,6 +1,6 @@
 # JC4002 大作业 · 目录索引
 
-> 最后整理：2026-12-19（正式页已迁移为验收版 UI，提交包已重新打包；`monkey/` 为 v2.0 规则层）。原始文件仍在 `~/Downloads/`，未删除。
+> 最后整理：2026-12-24（报告已按第 33–37 轮改动更新并重新打包；正式页已迁移为验收版 UI；`monkey/` 为 v2.0 规则层）。原始文件仍在 `~/Downloads/`，未删除。
 
 ## 一、作业材料（根目录）
 
@@ -21,7 +21,7 @@ monkey/
 ├── web.pl                    浏览器外壳：一个请求 = 一次 play_turn/1
 ├── pyperplan_runner.pl       从 Prolog 调 pyperplan 的桥
 ├── transcript.txt            一局完整的**赢局**（seed=8，已按 v2.0 重新生成）
-├── report.pdf                课程报告（7 页，正文 2,932 词；源码在 report_build/）
+├── report.pdf                课程报告（7 页，正文 2,990 词；源码在 report_build/）
 ├── pddl/
 │   ├── holder-domain.pddl    持球者的域：move + pass
 │   ├── chaser-domain.pddl    猴/无球支援的域：move（边由 problem 决定 8 向或 4 向）
@@ -50,8 +50,8 @@ monkey/
 
 ## 四、交付物（2026-12-18 完成）
 
-- **`report.pdf`**：7 页，正文 **2,932 词**（文末附字数统计；无摘要、两端对齐、编号章节、2 图 3 表、ACM 参考文献）。根目录、`monkey/`、`report_build/` 各有一份；LaTeX 源码在 `report_build/report.tex`（`count_words.py` 复算字数，`webui.png` 为图 1）。
-- **`JC4002-CS-Group-12.zip`**（根目录，334 KB）：解压后为 `JC4002-CS-Group-12/`，内含 `monkey.pl`、`pyperplan_runner.pl`、`holder-domain.pddl`、`chaser-domain.pddl`、`problem.pddl`（开局默认版）、`transcript.txt`、`report.pdf`、`web.pl`、`webui/index.html`。打包暂存目录为 `submission/JC4002-CS-Group-12/`。2026-12-19 已同步正式版 UI、`step_hook/1` 与 `steps` 分步状态并重新打包。
+- **`report.pdf`**：7 页，正文 **2,990 词**（文末附字数统计；无摘要、两端对齐、编号章节、2 图 3 表、ACM 参考文献）。根目录、`monkey/`、`report_build/` 各有一份；LaTeX 源码在 `report_build/report.tex`（`count_words.py` 复算字数，`webui.png` 为图 1）。2026-12-24 已按第 33–37 轮改动更新：五种道具（新增 magnet/spring）、靴子直线规则、交互模式与新版界面截图、PYTHONHASHSEED 复现、1000 局公平性数据。
+- **`JC4002-CS-Group-12.zip`**（根目录，约 366 KB）：解压后为 `JC4002-CS-Group-12/`，内含 `monkey.pl`、`pyperplan_runner.pl`、`holder-domain.pddl`、`chaser-domain.pddl`、`problem.pddl`（开局默认版）、`transcript.txt`、`report.pdf`、`web.pl`、`webui/index.html`。打包暂存目录为 `submission/JC4002-CS-Group-12/`。2026-12-19 已同步正式版 UI、`step_hook/1` 与 `steps` 分步状态；2026-12-24 已换入更新后的 `report.pdf` 并重新打包。
 - 压缩包内 `monkey.pl` = 项目 `game.pl`（仅改了文件头注释），`web.pl` 的 consult 已改为 `monkey.pl`；已解压到干净目录实测 `?- [monkey]. ?- start.`、`consult('web.pl')`、`init, selftest(4)` 均正常，规划器自动找到 `~/.jc4002-venv/bin/pyperplan`。
 
 ## 五、TODO（来自课堂汇报 PPT 的 Future work）
